@@ -14,7 +14,7 @@ ANN={'gtxb':('#234699',''),'gtxc':('#306E5B',''),'sinansan':('#F04938',''),'dong
 KB='코레일 광역전철 공통색으로 예상됩니다.'
 EXP={'chungcheong1':('#0054A6',KB),'chungcheong2':('#0054A6',KB),'chungcheong3':('#0054A6',KB),'okcheon':('#0054A6',KB),'daegusanup':('#0054A6',KB),'bujeonmasan':('#0054A6',KB),
  'nangok':('#6789CA','신림선에서 갈라지는 노선이라 같은 색으로 예상됩니다.'),'gijangline':('#217DCB','부산 4호선에 이어지는 노선이라 같은 색으로 예상됩니다.'),'osiria':('#81BF48','부산 2호선에 이어지는 노선이라 같은 색으로 예상됩니다.')}
-HSR={'incheonktx','honam2','susaekgm','icnktx','u_ssr','u_ghs'}
+HSR={'suwonktx','incheonktx','honam2','susaekgm','icnktx','u_ssr','u_ghs'}
 RAILP={'nambu','chuncheonsokcho','gangneungjejin','dalbit','dongseo','chungnae','westcoast','pyeongbu','gamgok','cjgc','djjj','jjgc','gcuiseong','wonju','pcjs','sacheon','goheung','donghaeport',
  'ctxjinhae','dgcwgd','u_gb3','u_jl','u_hn','u_gbk','u_tby','u_gw','suseogwangju','daehap'}
 def ga(w):  # 과/와

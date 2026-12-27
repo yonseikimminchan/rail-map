@@ -92,7 +92,12 @@ function makeNet(d,tm){
     if(i==='GJ'?fm==='Ks'||fm==='Kd'||east&&fm!=='Ke':!KFAM[fm].l.includes(i))continue; // 경의중앙선: 행신~서울은 함께, 용산~청량리는 KTX-이음만
     if(c){const p=posN(si,c[0]),q=posN(si,c[1]);if(p==null||q==null)continue;f=Math.max(f,Math.min(p,q));t=Math.min(t,Math.max(p,q));if(f>=t)continue}
     addRun('K',si,stopsOf(si,g=>ST[g].t.includes('K')||cnt.get(g)>1,f,t),fm,okK(fm))}
-  SK.forEach((s,si)=>{const l=L[s.l];if(l.t!=='plan'||l.u||!isR(l))return;for(const fm in KFAM)if(fm!=='Ks')addRun('K',si,stopsOf(si,()=>true),fm,g=>g>=N0?9:flag.get(g*1000+s.l)||0)});
+  SK.forEach((s,si)=>{const l=L[s.l];if(l.t!=='plan'||l.u||!isR(l))return;if(l.id==='suwonktx')return;for(const fm in KFAM)if(fm!=='Ks'||l.id==='honam2')addRun('K',si,stopsOf(si,()=>true),fm,g=>g>=N0?9:flag.get(g*1000+s.l)||0)});
+  // 수원발 KTX: 열리면 수원을 지나는 KTX가 서정리~평택지제 연결선으로 고속선에 올라 부산·호남으로 간다(서정리에는 서지 않는다)
+  {const SU=of('suwonktx')[0];if(SU!=null){addRun('K',SU,stopsOf(SU,()=>true),'Ks',g=>g>=N0||ST[g].n==='서정리'?9:0);
+    for(const[si,f0,t0]of K.r){const i=L[SK[si].l].id,cut={HS:['평택지제','천안아산'],HG:['천안아산','대전'],HH:0,HN:0}[i];if(cut==null)continue;let f=Math.min(f0,t0),t=Math.max(f0,t0);
+      if(cut){const p=posN(si,cut[0]),q=posN(si,cut[1]);if(p==null||q==null)continue;f=Math.max(f,Math.min(p,q));t=Math.min(t,Math.max(p,q));if(f>=t)continue}
+      addRun('K',si,stopsOf(si,g=>ST[g].t.includes('K')||cnt.get(g)>1,f,t),'Ks',okK('K'),null,true)}}}
   for(const[si,f,t]of Cc.r)if(L[SK[si].l].id==='GC')addRun('K',si,stopsOf(si,g=>ST[g].n==='청량리'||ST[g].n==='춘천',Math.min(f,t),Math.max(f,t)),'Ke',g=>0,null,true); // 춘천속초선이 열리면 서울에서 바로 이어진다
   // 4) ITX-청춘
   for(const[si,f,t]of Cc.r)addRun('C',si,stopsOf(si,g=>ST[g].t.includes('C'),Math.min(f,t),Math.max(f,t)),'C',g=>g>=N0?9:0);
