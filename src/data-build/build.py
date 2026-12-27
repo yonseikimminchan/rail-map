@@ -114,7 +114,7 @@ for l in LINES:
             S.append(dict(key=k,order=o,lv=0 if l['t']=='metro' else 1,p=resample(s['path']),names=s['names'],pts=[np.array(XY(c)) for c in s['st']],ap=[0]*len(s['names'])))
     else:
         for t in [p for p in PLAN if p[0]==k][0][6]:
-            q=parse(t,k); S.append(dict(key=k,order=o,lv=2 if l['s']=='c' else 3,p=resample(LL(q['p'])),names=q['names'],pts=q['pts'],ap=q['ap'],free=t[0]=='!',soft=k=='susaekgm'))
+            q=parse(t,k); S.append(dict(key=k,order=o,lv=2 if l['s']=='c' else 3,p=resample(LL(q['p'])),names=q['names'],pts=q['pts'],ap=q['ap'],free=t[0]=='!',soft=k in('susaekgm','gtxb')))
 print('strokes',len(S))
 for x in LOG:
     if x[3]<.72 or x[4]>1500 or x[5]>1500 or x[6]>x[7]*1.5+1.5: print('확인',x)
