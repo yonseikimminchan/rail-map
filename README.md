@@ -4,6 +4,7 @@
 
 - 앱 주소: https://yonseikimminchan.github.io/rail-map/
 - 홈 화면에 추가하면 인터넷 없이도 볼 수 있습니다. 새 판은 바뀐 파일만 받아 자동으로 바뀝니다.
+- 내 위치는 기기 안에서 점을 그리는 데만 쓰고, 보내거나 저장하지 않습니다.
 - 계정은 없습니다. 켜고 끈 노선과 보던 자리는 그 기기에만 저장합니다.
 
 ## 고치는 곳
@@ -14,6 +15,7 @@
 | 길찾기 계산(화면과 무관) | `route.js` |
 | 화면 틀과 모양 | `src/page.html` |
 | 오프라인·업데이트·설치 안내(웹앱 전용) | `web.js`, `src/web.css`, `sw.js` |
+| 내 위치 표시(웹앱 전용) | `loc.js` |
 | 노선·역 | `data/rail.json` |
 | 역간·환승 시간, 급행 | `data/time.json` |
 | 바탕 지도, 신도시·공공주택지구 | `data/base.json`, `data/zones.json` |

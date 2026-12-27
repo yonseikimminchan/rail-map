@@ -3,6 +3,11 @@
 #appbar p{margin:8px 0;flex:1}
 #appbar button{flex:none;min-width:44px;min-height:44px;padding:0 10px;font-weight:700;color:var(--acc);text-align:center}
 #appbar button:last-child{color:var(--sub);font-size:20px;font-weight:400;padding:0}
+#loc{color:var(--ink)}#loc svg{fill:none}
+#loc[data-s=on],#loc[data-s=wait],#loc[data-s=follow]{color:var(--acc)}
+#ctl #loc[data-s=follow]{background:var(--acc);color:var(--accink)}#loc[data-s=follow] svg{fill:currentColor}
+#loc[data-s=wait] svg{animation:lw 1s ease-in-out infinite alternate}@keyframes lw{to{opacity:.25}}
+#toast{position:fixed;z-index:4;inset:calc(66px + env(safe-area-inset-top,0px)) 72px auto 12px;background:var(--ink);color:var(--panel);border-radius:14px;padding:11px 14px;font-size:14.5px;line-height:1.45;box-shadow:var(--shadow)}
 #appst p{margin:0;font-size:14px;color:var(--sub)}
 #appst ol{margin:12px 0 0;padding-inline-start:20px;font-size:14.5px;line-height:1.7}
 #appst .ck{min-height:44px;color:var(--acc);font-weight:700;font-size:14.5px}
@@ -13,3 +18,4 @@
  #sel{inset:calc(12px + env(safe-area-inset-top,0px)) auto auto calc(12px + env(safe-area-inset-left,0px))}
 }
 @media(min-width:760px){#panel{margin-inline-start:env(safe-area-inset-left,0px)}}
+@media(min-width:760px){#toast{inset:auto auto 32px 380px;max-width:420px}}

@@ -27,9 +27,9 @@ R('</head>','''<link rel="manifest" href="app.webmanifest">
 '''+rd(SRC,'web.css')+'''</style>
 </head>''')
 R('  <div id="body"></div>','  <div id="appbar" role="status" hidden></div>\n  <div id="body"></div>')
-R('<script src="route.js"></script>','<script>window.RAIL_V="@V@"</script>\n<script src="route.js"></script>'); R('<script src="app.js"></script>','<script src="web.js"></script>\n<script src="app.js"></script>')
+R('<script src="route.js"></script>','<script>window.RAIL_V="@V@"</script>\n<script src="route.js"></script>'); R('<script src="app.js"></script>','<script src="web.js"></script>\n<script src="app.js"></script>\n<script src="loc.js"></script>')
 assert 'claude' not in w.lower(),re.findall(r'.{30}claude.{30}',w,re.I)
-files=['app.js','route.js','web.js','app.webmanifest']+sorted('data/'+f for f in os.listdir(os.path.join(ROOT,'data')))+sorted('icons/'+f for f in os.listdir(os.path.join(ROOT,'icons')))
+files=['app.js','route.js','web.js','loc.js','app.webmanifest']+sorted('data/'+f for f in os.listdir(os.path.join(ROOT,'data')))+sorted('icons/'+f for f in os.listdir(os.path.join(ROOT,'icons')))
 h=lambda b:hashlib.sha256(b).hexdigest()[:16]; F={}
 for f in files: b=open(os.path.join(ROOT,f),'rb').read(); F[f]=[h(b),len(b)]
 v=h(json.dumps([F,h(w.encode())]).encode())[:10]; w=w.replace('@V@',v); wr(w,ROOT,'index.html'); b=w.encode(); F={'index.html':[h(b),len(b)],**F}

@@ -59,7 +59,7 @@ function bar(){
 const steps = () => inst() ? '' : ask ? '<button class="cta" data-app="ins">홈 화면에 설치</button>' :
   `<button class="cta" data-app="how" aria-expanded="${how}">홈 화면에 설치하는 방법</button>${how ? isIOS ? '<ol><li>Safari에서 이 주소를 엽니다.</li><li>아래쪽 <b>공유 버튼</b>(네모에서 화살표가 올라가는 모양)을 누릅니다.</li><li><b>홈 화면에 추가</b>를 누르고 <b>추가</b>를 누릅니다.</li></ol>' : '<ol><li>Chrome 오른쪽 위 <b>점 세 개</b>를 누릅니다.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누릅니다.</li></ol>' : ''}`;
 const state = () => !APP.ok ? '이 브라우저는 오프라인 저장을 지원하지 않습니다.' : APP.busy && APP.pc ? `지도를 저장하는 중입니다. ${APP.pc}%` : APP.err || (APP.next ? '새 내용을 받아 두었습니다. 앱을 다시 열면 바뀝니다.' : APP.act ? `인터넷 없이도 열 수 있게 저장했습니다(${mb(size(APP.act))}).` : '지도를 저장하는 중입니다.');
-const html = () => `<h2>앱</h2><p>${esc(state())}${APP.act ? `<br>${esc(APP.act.b)} 판` : ''}${APP.say ? `<br><b>${esc(APP.say)}</b>` : ''}</p>${APP.next ? '<button class="cta" data-app="go">지금 적용</button>' : ''}${steps()}${APP.ok && !APP.next ? '<button class="ck" data-app="get">새 내용 확인</button>' : ''}`;
+const html = () => `<h2>앱</h2><p>${esc(state())}${APP.act ? `<br>${esc(APP.act.b)} 판` : ''}${'geolocation' in navigator ? '<br>내 위치는 이 기기에서만 쓰고 어디에도 보내지 않습니다.' : ''}${APP.say ? `<br><b>${esc(APP.say)}</b>` : ''}</p>${APP.next ? '<button class="cta" data-app="go">지금 적용</button>' : ''}${steps()}${APP.ok && !APP.next ? '<button class="ck" data-app="get">새 내용 확인</button>' : ''}`;
 function paint(){ const e = $('#appst'); if (e) e.innerHTML = html(); }
 window.__home = b => { const s = document.createElement('section'); s.id = 'appst'; s.innerHTML = html(); b.querySelector('.foot')?.before(s); };
 document.addEventListener('click', async e => {

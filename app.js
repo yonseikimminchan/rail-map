@@ -1,7 +1,7 @@
 {
 'use strict';
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cv=$('#map'),g=cv.getContext('2d'),body=$('#body'),panel=$('#panel'),q=$('#q');
+const cv=$('#map'),g=cv.getContext('2d',{alpha:false}),body=$('#body'),panel=$('#panel'),q=$('#q');
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),wide=()=>innerWidth>=760;
 const FONT='"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
 
@@ -179,7 +179,9 @@ function draw(){
     for(const s of SV)if(s.x&&lineOn(s.l)&&(!focus||focus.i===s.l))for(const[a,f,t]of s.rs)strokeLine(SK[a],lv,false,f,t)}
   if(RT&&focus?.t==='route')drawRoute();
   if(focus?.t==='svc'){const s=SV[focus.i];g.strokeStyle=dark?mix(s.c):s.c;g.lineWidth=w*1.25;for(const[a,f,t]of s.r)strokeLine(SK[a],lv,false,f,t)}
-  g.globalAlpha=1; islands(z); drawStations(z,lv); scaleBar(z);
+  g.globalAlpha=1; const ov=p=>{if(!window.__over)return;g.save();g.setTransform(D,0,0,D,0,0);window.__over(g,(lo,la)=>[(PX(lo)-V.x)*k+cx,(PY(la)-V.y)*k+cy],dark,p);g.restore()};
+  ov(0); islands(z); drawStations(z,lv); scaleBar(z);
+  ov(1)
 }
 /* 울릉도·독도: 작아서 안 보이는 축척에서도 늘 자리와 이름을 표시 */
 const PLC=[
@@ -187,7 +189,7 @@ const PLC=[
  {n:'울릉도',lo:130.8634,la:37.5006,z:11.2,kv:[['주소','경상북도 울릉군'],['위치','포항에서 217km · 묵호에서 161km']]}];
 const ISL=[['서도',131.8648,37.2421],['동도',131.8695,37.2402]];let hitsP=[];
 function islands(z){
-  hitsP=[];const txt=(t,x,y,fs,wt=700)=>{g.font=`${wt} ${fs}px ${FONT}`;g.lineWidth=3.6;g.strokeStyle=C.halo;g.strokeText(t,x,y);g.fillStyle=C.ink;g.fillText(t,x,y)};
+  hitsP=[];const txt=(t,x,y,fs,wt=700)=>{x=snap(x);y=snap(y);g.font=`${wt} ${fs}px ${FONT}`;g.lineWidth=3.6;g.strokeStyle=C.halo;g.strokeText(t,x,y);g.fillStyle=C.ink;g.fillText(t,x,y)};
   g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
   PLC.forEach((p,i)=>{const X=(PX(p.lo)-V.x)*k+cx,Y=(PY(p.la)-V.y)*k+cy;if(X<-80||X>W+80||Y<-60||Y>H+60)return;const fs=lerp(z,5.6,12,9,13.5,13,15.5);
     if(!i){
@@ -347,31 +349,35 @@ function drawStations(z,lv){
     const mx=(A+E)/2,yy=(B+F)/2, R=[E+gp,yy],Lf=[A-gp-W2,yy],Bt=[mx-W2/2,F+gp+h/2],Tp=[mx-W2/2,B-gp-h/2];
     for(const[x,y]of s.ang?[Bt,Tp,R,Lf]:[R,Lf,Bt,Tp]){
       const b=[x-2,y-h/2,x+W2+2,y+h/2,s.i]; if(!free(b,s.i,s.rank>=17||z>13)&&s.i!==sel)continue; put(b);
-      g.font=f;g.lineWidth=3.4;g.strokeStyle=C.halo;g.strokeText(s.n,x,y);g.fillStyle=op||rk?C.ink:C.lab;g.fillText(s.n,x,y);
-      if(tag){g.font=tf;g.strokeText(tag,x+wt+4,y+1);g.fillStyle=dark?'#8fbcff':'#0b57c2';g.fillText(tag,x+wt+4,y+1)}
+      const tx=snap(x),ty=snap(y+fs*.355);g.textBaseline='alphabetic';g.font=f;g.lineWidth=3.2;g.strokeStyle=C.halo;g.strokeText(s.n,tx,ty);g.fillStyle=op||rk?C.ink:C.lab;g.fillText(s.n,tx,ty);
+      if(tag){const gx=snap(x+wt+4);g.font=tf;g.strokeText(tag,gx,ty);g.fillStyle=dark?'#8fbcff':'#0b57c2';g.fillText(tag,gx,ty)}g.textBaseline='middle';
       hits.push([s.i,x+W2/2,y,b]);break}
   }
   if(!stage)next();
   // 시군구 이름은 남는 자리에만
   if(z>8.7&&z<13.5){g.globalAlpha=lerp(z,8.7,0,9.3,.9,12.6,.9,13.5,0);const f=`500 ${lerp(z,9,11,12,14)}px ${FONT}`;g.fillStyle=C.city;
-    for(const l of BASE.lab){const X=(l.x-V.x)*k+cx,Y=(l.y-V.y)*k+cy;if(X<0||X>W||Y<0||Y>H||l.a*k*k<260)continue;const t=tw(l.n,f),b=[X-t/2-3,Y-9,X+t/2+3,Y+9,-1];if(!free(b,-9))continue;put(b);g.font=f;g.lineWidth=3;g.strokeStyle=C.land;g.strokeText(l.n,X-t/2,Y);g.fillText(l.n,X-t/2,Y)}g.globalAlpha=1}
+    for(const l of BASE.lab){const X=snap((l.x-V.x)*k+cx),Y=snap((l.y-V.y)*k+cy);if(X<0||X>W||Y<0||Y>H||l.a*k*k<260)continue;const t=tw(l.n,f),b=[X-t/2-3,Y-9,X+t/2+3,Y+9,-1];if(!free(b,-9))continue;put(b);g.font=f;g.lineWidth=3;g.strokeStyle=C.land;g.strokeText(l.n,X-t/2,Y);g.fillText(l.n,X-t/2,Y)}g.globalAlpha=1}
 }
 let lastS='';
 function scaleBar(z){const mpp=40075016.7*Math.cos(LAT(V.y)*Math.PI/180)/(256*2**z);let m=mpp*90;const p=10**Math.floor(Math.log10(m)),n=[5,2,1].find(v=>v*p<=m)*p,t=n>=1000?n/1000+' km':n+' m',px=Math.round(n/mpp);if(t+px!==lastS){lastS=t+px;$('#scale').style.width=px+'px';$('#scale span').textContent=t}}
 let lastMv=0,lastF=0,slow=0,low=false;
-const res=d=>{if(D===d)return;D=d;cv.width=W*D;cv.height=H*D;dirty=true};
+/* 화면의 실제 화소에 맞춰 그린다(휴대폰은 대개 3배). 너무 큰 화면만 2배에서 멈춘다 */
+let PW=0,PH=0,wasMv=false;
+const fullD=()=>{const r=devicePixelRatio||1;return Math.min(r,Math.max(2,Math.sqrt(7e6/Math.max(1,W*H))))};
+const res=d=>{const f=d===devicePixelRatio&&PW,w=f?PW:Math.round(W*d),h=f?PH:Math.round(H*d);if(cv.width===w&&cv.height===h)return;D=w/W;cv.width=w;cv.height=h;dirty=true};
+const snap=v=>wasMv?v:Math.round(v*D)/D; // 멈췄을 때 글자를 화소에 맞춘다
 function loop(t){
-  const mv=t-lastMv<170,full=Math.min(2,devicePixelRatio||1);
+  const mv=t-lastMv<170,full=fullD();
   if(dirty&&mv&&lastF){slow=slow*.85+(Math.min(200,t-lastF))*.15;if(slow>30)low=true;else if(slow<17)low=false}
-  if(!mv&&nmStale)dirty=true;
-  if(BASE&&W){res(mv&&low&&full>1?1.2:full);if(dirty){draw();lastF=t}else if(!mv){lastF=0;slow=slow||16}}
+  if(!mv&&nmStale||wasMv&&!mv)dirty=true;wasMv=mv;
+  if(BASE&&W){res(mv&&low&&full>1?Math.max(1.2,full*.5):full);if(dirty){draw();lastF=t}else if(!mv){lastF=0;slow=slow||16}}
   requestAnimationFrame(loop)}
 
 /* ── 이동 ── */
 const ZMIN=5.6,ZMAX=17; let anim=0,saveT;
 function clamp(){V.z=Math.max(ZMIN,Math.min(ZMAX,V.z));V.x=Math.max(PX(123.5),Math.min(PX(132.2),V.x));V.y=Math.max(PY(39.2),Math.min(PY(32.8),V.y));dirty=true;lastMv=performance.now();clearTimeout(saveT);saveT=setTimeout(store.set,400)}
 function zoomAt(z,px,py){const k0=2**(V.z-12);z=Math.max(ZMIN,Math.min(ZMAX,z));const k1=2**(z-12);V.x+=(px-W/2)*(1/k0-1/k1);V.y+=(py-H/2)*(1/k0-1/k1);V.z=z;clamp()}
-function fly(x,y,z,ms=520){cancelAnimationFrame(anim);if(calm.matches||document.hidden){V.x=x;V.y=y;V.z=z;clamp();return}
+function fly(x,y,z,ms=520,me){cancelAnimationFrame(anim);if(!me&&Math.hypot(x-V.x,y-V.y)*2**(V.z-12)>3)window.__pan?.();if(calm.matches||document.hidden){V.x=x;V.y=y;V.z=z;clamp();return}
   const a={...V},t0=performance.now(),d=Math.hypot(x-a.x,y-a.y)*2**(Math.min(a.z,z)-12)/Math.max(W,H),dip=Math.min(2.2,Math.max(0,d-1)*.7);
   const step=t=>{const u=Math.min(1,(t-t0)/ms),e=u<.5?4*u*u*u:1-(-2*u+2)**3/2;V.z=a.z+(z-a.z)*e-dip*4*e*(1-e);V.x=a.x+(x-a.x)*e;V.y=a.y+(y-a.y)*e;clamp();if(u<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
 let SAB=0;const safe=()=>{const e=document.createElement('div');e.style.cssText='position:fixed;bottom:0;width:1px;visibility:hidden;height:env(safe-area-inset-bottom,0px)';document.body.append(e);SAB=e.offsetHeight;e.remove();document.documentElement.style.setProperty('--peek',128+SAB+'px')};safe();addEventListener('resize',safe);
@@ -385,7 +391,7 @@ function lineBox(l){let A=1e9,B=1e9,E=-1e9,F=-1e9;for(const s of l.sk)for(const 
 const ptr=new Map();let moved=0,vel=[0,0],lastT=0,tapT=0,pinch=null;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);cancelAnimationFrame(anim);if(ptr.size===1)moved=0;vel=[0,0];pinch=null;cv.classList.add('drag')});
 cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const n=[e.clientX,e.clientY];
-  if(ptr.size===1){const kk=2**(V.z-12),dx=n[0]-p[0],dy=n[1]-p[1];moved+=Math.hypot(dx,dy);if(moved>4){V.x-=dx/kk;V.y-=dy/kk;const t=performance.now(),dt=Math.max(1,t-lastT);vel=[.7*vel[0]+.3*dx/dt,.7*vel[1]+.3*dy/dt];lastT=t;clamp()}ptr.set(e.pointerId,n)}
+  if(ptr.size===1){const kk=2**(V.z-12),dx=n[0]-p[0],dy=n[1]-p[1];moved+=Math.hypot(dx,dy);if(moved>4){window.__pan?.();V.x-=dx/kk;V.y-=dy/kk;const t=performance.now(),dt=Math.max(1,t-lastT);vel=[.7*vel[0]+.3*dx/dt,.7*vel[1]+.3*dy/dt];lastT=t;clamp()}ptr.set(e.pointerId,n)}
   else{ptr.set(e.pointerId,n);const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];moved=99;
     if(pinch){const kk=2**(V.z-12);V.x-=(m[0]-pinch[1][0])/kk;V.y-=(m[1]-pinch[1][1])/kk;zoomAt(V.z+Math.log2(d/pinch[0]),m[0],m[1])}pinch=[d,m]}});
 function up(e){if(!ptr.delete(e.pointerId))return;pinch=null;if(ptr.size)return;cv.classList.remove('drag');
@@ -393,7 +399,7 @@ function up(e){if(!ptr.delete(e.pointerId))return;pinch=null;if(ptr.size)return;
   if(performance.now()-lastT<60&&!calm.matches&&Math.hypot(...vel)>.15){let v=[...vel],t0=performance.now();const s=t=>{const dt=Math.min(40,t-t0);t0=t;const kk=2**(V.z-12);V.x-=v[0]*dt/kk;V.y-=v[1]*dt/kk;const f=Math.exp(-dt/260);v[0]*=f;v[1]*=f;clamp();if(Math.hypot(...v)>.02)anim=requestAnimationFrame(s)};anim=requestAnimationFrame(s)}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(anim);const d=e.deltaY*(e.deltaMode?18:1);zoomAt(V.z-d*(e.ctrlKey?.012:.0028),e.clientX,e.clientY)},{passive:false});
-cv.addEventListener('keydown',e=>{const s=80/2**(V.z-12),m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(m){V.x+=m[0];V.y+=m[1];clamp();e.preventDefault()}else if(e.key==='+'||e.key==='=')zoomAt(V.z+.5,W/2,H/2);else if(e.key==='-')zoomAt(V.z-.5,W/2,H/2);else if(e.key==='Escape')clear()});
+cv.addEventListener('keydown',e=>{const s=80/2**(V.z-12),m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(m){window.__pan?.();V.x+=m[0];V.y+=m[1];clamp();e.preventDefault()}else if(e.key==='+'||e.key==='=')zoomAt(V.z+.5,W/2,H/2);else if(e.key==='-')zoomAt(V.z-.5,W/2,H/2);else if(e.key==='Escape')clear()});
 $('#zi').onclick=()=>fly(V.x,V.y,Math.min(ZMAX,V.z+1),220);$('#zo').onclick=()=>fly(V.x,V.y,Math.max(ZMIN,V.z-1),220);
 $('#bg').onclick=()=>{mapMode=dark?'light':'dark';theme();store.set()};
 function tap(x,y){
@@ -662,12 +668,13 @@ $('#qx').onclick=()=>{q.value='';search();q.focus()};
 
 document.addEventListener('gesturestart',e=>e.preventDefault());
 /* ── 시작 ── */
-function size(){W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;dirty=true}
+function size(){const a=cv.clientWidth||innerWidth,b=cv.clientHeight||innerHeight;if(a!==W||b!==H)PW=0;W=a;H=b;res(fullD());dirty=true}
 const ro=new ResizeObserver(size);ro.observe(document.documentElement);addEventListener('resize',size);size();
+try{new ResizeObserver(e=>{const b=e[0].devicePixelContentBoxSize?.[0];if(b){size();const r=devicePixelRatio,ok=Math.abs(b.inlineSize-W*r)<2&&Math.abs(b.blockSize-H*r)<2;PW=ok?b.inlineSize:0;PH=ok?b.blockSize:0;res(fullD());dirty=true}}).observe(cv,{box:'device-pixel-content-box'})}catch{}
 Promise.all(Object.keys(SIZE).map(load)).then(([b,r,zz,tm])=>{
   RAW=r;TM=tm;prepRail(r);prepXp();prepZone(zz);BASE=prepBase(b);if(oldVer<2)L.forEach(l=>l.u&&off.add(l.id));home();$('#load').remove();
   if(!('z'in store.get()))fit(box(126.62,37.28,127.22,37.72),12);
   requestAnimationFrame(loop);
 }).catch(e=>{$('#lmsg').textContent='지도 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.';console.error(e)});
-window.__map={openPlace,get hits(){return hits},isl:()=>{const b=hitsP.find(q=>!q[0]);return b&&[(b[1][0]+b[1][2])/2,b[1][3]-8]},V,get st(){return ST},get lines(){return L},get zones(){return ZN},get names(){return NC.it},openZone,off,vis,home,openStation,openLine,svc,clear,zoomAt,redraw(){dirty=true},draw,route:R,openRoute,calcRoute,showRoute};
+window.__map={fly,PX,PY,peek,wide,calm,clamp,busy:()=>ptr.size>0||performance.now()-lastMv<60,openPlace,get hits(){return hits},isl:()=>{const b=hitsP.find(q=>!q[0]);return b&&[(b[1][0]+b[1][2])/2,b[1][3]-8]},V,get st(){return ST},get lines(){return L},get zones(){return ZN},get names(){return NC.it},openZone,off,vis,home,openStation,openLine,svc,clear,zoomAt,redraw(){dirty=true},draw,route:R,openRoute,calcRoute,showRoute};
 }
