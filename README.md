@@ -19,7 +19,7 @@
 | 내 위치 표시(웹앱 전용) | `loc.js` |
 | 노선·역 | `data/rail.json` |
 | 역간·환승 시간, 급행 | `data/time.json` |
-| 바탕 지도, 신도시·공공주택지구 | `data/base.json`, `data/zones.json` |
+| 바탕 지도와 시·군·구 이름, 신도시·공공주택지구 | `data/base.json`(시·군·구 경계와 이름은 `src/data-build/base3.py`), `data/zones.json` |
 | 아이콘 | `src/icons.py` |
 
 `index.html`, `app.webmanifest`, `files.json`은 자동으로 만들어지므로 직접 고치지 않습니다. `data/time.json`은 `data/rail.json`의 역 순서와 이어져 있어, 역을 더하거나 빼면 함께 새로 만들어야 합니다.

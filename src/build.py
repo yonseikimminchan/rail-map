@@ -27,6 +27,12 @@ R('</head>','''<link rel="manifest" href="app.webmanifest">
 '''+rd(SRC,'web.css')+'''</style>
 </head>''')
 R('  <div id="body"></div>','  <div id="appbar" role="status" hidden></div>\n  <div id="body"></div>')
+# 첫 화면이 그려지기 전에 밝기를 정하고, 상태바 띠(#sb, web.css)를 둔다. 밝기가 바뀌면 띠를 새로 만들어 iOS가 색을 다시 읽게 하고, 안드로이드의 theme-color도 맞춘다
+R('</title>',"""</title>
+<script>(()=>{const r=document.documentElement;let m='auto';try{m=JSON.parse(localStorage.getItem('krrail1')||'{}').mapMode||'auto'}catch{}if(m==='dark'||m==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches)r.classList.add('dk');if(navigator.standalone)r.classList.add('ios')})()</script>""")
+R('<body>\n',"""<body>
+<div id="sb" aria-hidden="true"></div><script>(()=>{const r=document.documentElement,c=()=>getComputedStyle(r).getPropertyValue('--map').trim();let b=document.getElementById('sb'),o='';const f=()=>{const n=c();if(n===o)return;if(o){const x=b.cloneNode();b.replaceWith(x);b=x}o=n;document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=n)};f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:['class']})})()</script>
+""")
 R('<script src="route.js"></script>','<script>window.RAIL_V="@V@"</script>\n<script src="route.js"></script>'); R('<script src="app.js"></script>','<script src="web.js"></script>\n<script src="app.js"></script>\n<script src="loc.js"></script>')
 assert 'claude' not in w.lower(),re.findall(r'.{30}claude.{30}',w,re.I)
 files=['app.js','route.js','fare.js','web.js','loc.js','app.webmanifest']+sorted('data/'+f for f in os.listdir(os.path.join(ROOT,'data')))+sorted('icons/'+f for f in os.listdir(os.path.join(ROOT,'icons')))

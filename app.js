@@ -35,7 +35,7 @@ const lum=c=>{const n=parseInt(c.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255
 const ton=c=>lum(c)>.66?'#14202b':'#fff';
 
 /* ── 데이터 불러오기 ── */
-const SIZE={'data/base.json':640000,'data/rail.json':660000,'data/zones.json':105000,'data/time.json':49000,'data/fare.json':111000};
+const SIZE={'data/base.json':625000,'data/rail.json':878000,'data/zones.json':104000,'data/time.json':49000,'data/fare.json':115000};
 let got=0; const total=Object.values(SIZE).reduce((a,b)=>a+b);
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw Error(u+' '+r.status);
@@ -48,9 +48,8 @@ function bb(r){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<r.x.length;i++){a=Mat
 function prepBase(b){
   const polys=L=>L.map(p=>{const path=new Path2D();let box;p.forEach((r,i)=>{const u=unpackRing(r,b.q);if(!i)box=bb(u);toPath(path,u,true)});return{path,box}});
   const lines=L=>L.map(l=>{const u=unpackRing(l,b.q),path=new Path2D();toPath(path,u,false);return{path,box:bb(u)}});
-  const fix={'23010':'','23020':'','23080':'','23030':'미추홀구'};
   return{land:polys(b.land),nb:polys(b.nb),water:polys(b.water),prov:lines(b.prov),sgg:lines(b.sgg),
-    lab:b.lab.map(l=>({n:l[1]in fix?fix[l[1]]:l[0].replace(/^(.+시)(.+구)$/,'$1 $2'),x:PX(l[2]),y:PY(l[3]),a:l[4]})).filter(l=>l.n&&l.a<2500)};
+    lab:b.lab.map(([n,lo,la,r])=>({n,x:PX(lo),y:PY(la),r:r*1000*M2(la)}))};
 }
 let L=[],ST=[],SK=[],SV=[],ORDER=[],NORD=[],ZN=[];
 const CH=40;
@@ -72,7 +71,7 @@ function prepRail(d){
   NORD=L.filter(l=>l.s!=='o').sort((a,b)=>(b.id==='gtxalink')-(a.id==='gtxalink')||(a.u||0)-(b.u||0)||(a.s==='p')-(b.s==='p')||b.km-a.km);
   SK=d.strokes.map((s,si)=>{
     const n=s.v.length,x=new Float64Array(n),y=new Float64Array(n),ox=new Float32Array(n),oy=new Float32Array(n);
-    let a=0,b=0;for(let i=0;i<n;i++){a+=s.p[2*i];b+=s.p[2*i+1];x[i]=PX(a/1e5);y[i]=PY(b/1e5)}
+    let a=0,b=0;const lo=[],la=[];for(let i=0;i<n;i++){a+=s.p[2*i];b+=s.p[2*i+1];lo[i]=a;la[i]=b;x[i]=PX(a/1e5);y[i]=PY(b/1e5)}
     let k=0,p=0,r=0;for(let i=0;i<n;i++){while(k<s.o.length&&s.o[k]===i){p=s.o[k+1]/20;r=-s.o[k+2]/20;k+=3}ox[i]=p;oy[i]=r}
     const lod=[0,1,2,3].map(v=>{
       const ix=[];for(let i=0;i<n;i++)if(+s.v[i]>=v||i===0||i===n-1)ix.push(i);
@@ -81,11 +80,13 @@ function prepRail(d){
         for(let j=c;j<=e;j++){const i=ix[j];A=Math.min(A,x[i]);B=Math.min(B,y[i]);E=Math.max(E,x[i]);F=Math.max(F,y[i]);if(j>c){const h=ix[j-1];len+=Math.hypot(x[i]-x[h],y[i]-y[h])}}
         ch.push([c,e,A,B,E,F,l0])}
       return{ix,ch}});
-    const o={l:s.l,x,y,ox,oy,lod,s:s.s,i:si}; L[s.l].sk.push(o); return o;
+    const o={l:s.l,x,y,ox,oy,lod,s:s.s,i:si}; L[s.l].sk.push(o);
+    if(s.h){const h=s.h,q=[];for(let j=0;j<h.length;){let i=h[j++],m=h[j++],u=0,v=0,p=0,r=0;for(;m--;i++,j+=4){u+=h[j];v+=h[j+1];p+=h[j+2];r+=h[j+3];q.push([i,x[i],PX((lo[i]+u)/1e5)-x[i],y[i],PY((la[i]+v)/1e5)-y[i],ox[i],p/20,oy[i],-r/20])}}o.nr=q}
+    return o;
   });
   ST=d.stations.map((s,i)=>{
     const o={i,xg:false,n:s.n,f:s.f,t:s.t,x:PX(s.x),y:PY(s.y),lo:s.x,la:s.y,
-      m:s.m.map(m=>({l:m[0],x:PX(m[1]),y:PY(m[2]),ox:m[3],oy:-m[4],f:m[5]&3,ap:m[5]>>2})),ang:0,end:false};
+      m:s.m.map(m=>{const o={l:m[0],x:PX(m[1]),y:PY(m[2]),ox:m[3],oy:-m[4],f:m[5]&3,ap:m[5]>>2};if(m.length>6)o.nr=[o.x,PX(m[1]+m[6]/1e5)-o.x,o.y,PY(m[2]+m[7]/1e5)-o.y,o.ox,m[8],o.oy,-m[9]];return o}),ang:0,end:false};
     return o});
   for(const k of SK)for(let j=0;j<k.s.length;j+=2){const s=ST[k.s[j]],p=k.s[j+1],a=Math.max(0,p-2),b=Math.min(k.x.length-1,p+2);
     if(!s.h){s.h=1;s.ang=Math.abs(k.x[b]-k.x[a])>1.15*Math.abs(k.y[b]-k.y[a])?1:0} if(L[k.l].s==='o'&&(j===0||j===k.s.length-2))s.end=true}
@@ -95,6 +96,12 @@ function prepRail(d){
     s.nat=[...op].some(i=>L[i].t==='rail'||L[i].t==='hsr'); s.met=[...op].some(i=>L[i].t==='metro')}
   ORDER=[...ST].sort((a,b)=>b.rank-a.rank||a.i-b.i);
 }
+
+/* 멀리서는 같은 통로의 노선을 묶어 나란히, 가까이서는(줌 13.4부터 14.8까지 옮겨 가며) 실제 선로 자리에. t: 0 묶음 ~ 1 제자리 */
+let NR=0;
+function near(t){if(t===NR||Math.abs(t-NR)<.01&&t>0&&t<1)return;NR=t;
+  for(const o of SK)if(o.nr)for(const q of o.nr){const i=q[0];o.x[i]=q[1]+q[2]*t;o.y[i]=q[3]+q[4]*t;o.ox[i]=q[5]+q[6]*t;o.oy[i]=q[7]+q[8]*t}
+  for(const s of ST)for(const m of s.m)if(m.nr){const q=m.nr;m.x=q[0]+q[1]*t;m.y=q[2]+q[3]*t;m.ox=q[4]+q[5]*t;m.oy=q[6]+q[7]*t}}
 
 /* ── 신도시·공공주택지구 ── */
 const ZT=['3기 신도시','2기 신도시','공공주택지구'];
@@ -124,16 +131,22 @@ function trace(s,lv,from,to){ // 화면에 걸치는 덩어리만 이어 그림
     if(last===c[0])runs[runs.length-1][1]=c[1];else runs.push([c[0],c[1],c[6]]); last=c[1]}
   return{ix,runs};
 }
+let rnd=0;const lx=[],ly=[];
+function rail(n){ // lx·ly에 담은 점 n개를 잇는다. rnd(px)만큼 앞뒤에서 둥글게 돈다
+  if(n<2)return;g.moveTo(lx[0],ly[0]);
+  if(rnd>2)for(let j=1;j<n-1;j++){const X=lx[j],Y=ly[j],ax=lx[j-1]-X,ay=ly[j-1]-Y,bx=lx[j+1]-X,by=ly[j+1]-Y,a=Math.hypot(ax,ay)||1,b=Math.hypot(bx,by)||1,r=Math.min(a/2,b/2,rnd);g.lineTo(X+ax/a*r,Y+ay/a*r);g.quadraticCurveTo(X,Y,X+bx/b*r,Y+by/b*r)}
+  else for(let j=1;j<n-1;j++)g.lineTo(lx[j],ly[j]);
+  g.lineTo(lx[n-1],ly[n-1])}
 function strokeLine(s,lv,dash,from,to){
-  const{ix,runs}=trace(s,lv);
-  if(from!=null){ // 일부 구간
-    const P=(i,m)=>g[m](SX(s.x[i],s.ox[i]),SY(s.y[i],s.oy[i]));g.beginPath(); // 양 끝은 줄인 점에 없어도 정확한 자리에서 자른다
-    for(const[a,b]of runs){let on=false;for(let j=a;j<=b;j++){const i=ix[j];if(i<from)continue;
-      if(!on){on=true;if(j>a&&i>from)P(from,'moveTo');else{if(i>to)break;P(i,'moveTo');continue}}
-      if(i>=to){P(to,'lineTo');break}P(i,'lineTo')}}
+  const{ix,runs}=trace(s,lv);let n=0;const P=i=>{lx[n]=SX(s.x[i],s.ox[i]);ly[n++]=SY(s.y[i],s.oy[i])};
+  if(from!=null){ // 일부 구간. 양 끝은 줄인 점에 없어도 정확한 자리에서 자른다
+    g.beginPath();
+    for(const[a,b]of runs){let on=false;n=0;for(let j=a;j<=b;j++){const i=ix[j];if(i<from)continue;
+      if(!on){on=true;if(j>a&&i>from)P(from);else{if(i>to)break;P(i);continue}}
+      if(i>=to){P(to);break}P(i)}rail(n)}
     g.stroke();return}
-  if(dash){for(const[a,b,l0]of runs){g.lineDashOffset=l0*k;g.beginPath();for(let j=a;j<=b;j++){const i=ix[j];g[j===a?'moveTo':'lineTo'](SX(s.x[i],s.ox[i]),SY(s.y[i],s.oy[i]))}g.stroke()}return}
-  g.beginPath();for(const[a,b]of runs)for(let j=a;j<=b;j++){const i=ix[j];g[j===a?'moveTo':'lineTo'](SX(s.x[i],s.ox[i]),SY(s.y[i],s.oy[i]))}g.stroke();
+  if(dash){for(const[a,b,l0]of runs){g.lineDashOffset=l0*k;g.beginPath();n=0;for(let j=a;j<=b;j++)P(ix[j]);rail(n);g.stroke()}return}
+  g.beginPath();for(const[a,b]of runs){n=0;for(let j=a;j<=b;j++)P(ix[j]);rail(n)}g.stroke();
 }
 function drawLine(l,a,lv){
   const z=V.z; g.globalAlpha=a; g.setLineDash([]);
@@ -157,6 +170,7 @@ function draw(){
   dirty=false; const z=V.z; k=2**(z-12);
   const L0=wide()?360:0,B0=wide()?0:peek(); cx=W/2;cy=H/2;
   w=lerp(z,5.5,1,7,1.5,9,2.3,10.5,3.1,12,4.4,14,6.4,16.5,9); sp=RT&&focus?.t==='route'?0:w+lerp(z,9,.2,12,.9,16,1.6); // 경로를 볼 때는 나란히 벌리지 않는다
+  near(lerp(z,13.4,0,14.8,1)); rnd=z>12.6?34*M2(LAT(V.y))*k:0;
   g.setTransform(D,0,0,D,0,0); g.globalAlpha=1; g.fillStyle=C.sea; g.fillRect(0,0,W,H); g.lineJoin='round';g.lineCap='round';
   const x0=V.x-cx/k,x1=V.x+(W-cx)/k,y0=V.y-cy/k,y1=V.y+(H-cy)/k, on=b=>b[2]>=x0&&b[0]<=x1&&b[3]>=y0&&b[1]<=y1;
   g.setTransform(D*k,0,0,D*k,D*(cx-V.x*k),D*(cy-V.y*k));
@@ -277,6 +291,16 @@ function paintNames(it,fs){
   }
   g.textAlign='start';
 }
+/* 시·군·구 이름: 구역 가운데. 큰 역이나 선에 가리면 구역 안에서 조금 비켜 놓는다 */
+function sggNames(z,put,free){
+  if(z<8||focus)return;const fs=Math.round(lerp(z,8,10.5,10,12,12,13,14,14)*4)/4,f=`600 ${fs}px ${FONT}`;
+  g.font=f;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.fillStyle=C.city;g.strokeStyle=C.land;g.lineWidth=3;g.globalAlpha=lerp(z,8,0,8.4,1,14.6,1,15.4,0);
+  for(const l of BASE.lab){const r=l.r*k,ww=tw(l.n,f)/2;if(r<ww*.62)continue;const X=(l.x-V.x)*k+cx,Y=(l.y-V.y)*k+cy;if(X<-r||X>W+r||Y<-r||Y>H+r)continue;
+    const R1=Math.max(0,Math.min(r-ww*.5,r*.62,150));let ok=null;
+    for(const q of[0,.25,.5,.75,1]){for(let j=0;j<(q?12:1);j++){const a=j*Math.PI/6,x=snap(X+Math.cos(a)*R1*q),y=snap(Y+Math.sin(a)*R1*q),b=[x-ww-3,y-fs*.7,x+ww+3,y+fs*.7,-9];if(free(b,-9,false)){ok=[x,y,b];break}}if(ok||!R1)break}
+    if(!ok)continue;put(ok[2]);g.strokeText(l.n,ok[0],ok[1]);g.fillText(l.n,ok[0],ok[1])}
+  g.globalAlpha=1;g.textAlign='start';
+}
 function zoneNames(z,put,free){
   if(!vis.z||z<8.8||focus&&(focus.t==='line'||focus.t==='route'))return;
   for(const q of ZN){ if(!zoneOn(q))continue; const r=q.r*k,hot=q.i===zsel, wpx=(q.box[2]-q.box[0])*k; if(!hot&&(r<7&&wpx<34))continue;
@@ -312,7 +336,7 @@ function drawStations(z,lv){
     list.push({s,p,op,hot,A,B,E,F,z:lim});
   }
   // 점: 한 노선 역은 색별로 모아 한 번에, 환승역은 그 위에
-  const bat=new Map();
+  const bat=new Map(),sp1=[];
   for(const{s,p,op,hot}of list)if(p.length===1){const col=op?L[p.find(u=>u[2].f===0)[2].l].c:C.con,key=col+(op?1:0)+(focus&&!hot?0:1);
     let o=bat.get(key);if(!o)bat.set(key,o={col,op,al:focus&&!hot?.28:1,path:new Path2D()});const r=op?r0:r0*.9;o.path.moveTo(p[0][0]+r,p[0][1]);o.path.arc(p[0][0],p[0][1],r,0,7)}
   for(const o of[...bat.values()].sort((a,b)=>a.op-b.op)){g.globalAlpha=o.al;g.fillStyle=o.op?'#fff':(dark?'#cdd6d9':'#fff');g.fill(o.path);g.strokeStyle=o.col;g.lineWidth=Math.max(1.1,r0*.45);g.stroke(o.path)}
@@ -323,7 +347,11 @@ function drawStations(z,lv){
       const h=E-A>=F-B; p.sort((a,b)=>h?a[0]-b[0]:a[1]-b[1]); const long=Math.hypot(E-A,F-B)>r*7+16;
       const path=()=>{g.beginPath();p.forEach((u,i)=>i?g.lineTo(u[0],u[1]):g.moveTo(u[0],u[1]));};
       const rc=big?(dark?'#0c171b':C.ink):ring;
-      if(long){path();g.strokeStyle=rc;g.lineWidth=r*1.1;g.stroke();path();g.strokeStyle=fill;g.lineWidth=Math.max(.6,r*1.1-2.4);g.stroke();
+      if(long&&z>13.4&&!focus){const u=[p[0]],v=p.slice(1);g.beginPath();while(v.length){let m=[1e9];for(const a of u)for(const b of v){const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d<m[0])m=[d,a,b]}g.moveTo(m[1][0],m[1][1]);g.lineTo(m[2][0],m[2][1]);u.push(m[2]);v.splice(v.indexOf(m[2]),1)}
+        g.setLineDash([1,4]);g.strokeStyle=dark?'rgba(255,255,255,.6)':'rgba(20,32,43,.5)';g.lineWidth=2;g.stroke();g.setLineDash([]);
+        for(const u of p){const fu=u[2].f,c=fu?C.con:L[u[2].l].c;g.beginPath();g.arc(u[0],u[1],fu?r*.85:r,0,7);g.fillStyle=fill;g.fill();g.strokeStyle=c;g.lineWidth=Math.max(1.6,r*.5);g.stroke()}
+        if(z>14.1)sp1.push([s,p,r])}
+      else if(long){path();g.strokeStyle=rc;g.lineWidth=r*1.1;g.stroke();path();g.strokeStyle=fill;g.lineWidth=Math.max(.6,r*1.1-2.4);g.stroke();
         for(const u of p){g.beginPath();g.arc(u[0],u[1],u[2].f?r*.85:r,0,7);g.fillStyle=fill;g.fill();g.strokeStyle=u[2].f?C.con:rc;g.lineWidth=Math.max(1.2,r*.42);g.stroke()}}
       else{path();g.strokeStyle=rc;g.lineWidth=2*r+Math.max(1.4,r*.5);g.stroke();path();g.strokeStyle=fill;g.lineWidth=Math.max(1,2*r-Math.max(1,r*.45));g.stroke()}}
 
@@ -337,8 +365,8 @@ function drawStations(z,lv){
       g.fillStyle=dark?'#7db4ff':'#0b57c2';g.beginPath();g.roundRect?g.roundRect(b[0],b[1],ww*2,22,11):g.rect(b[0],b[1],ww*2,22);g.fill();g.beginPath();g.moveTo(X-5,Y+10);g.lineTo(X+5,Y+10);g.lineTo(X,Y+16);g.fill();g.fillStyle=dark?'#0b1a22':'#fff';g.font=f;g.fillText(t,X,Y+.5)}
     g.textAlign='start'}
   // 이름
-  g.textBaseline='middle';g.lineJoin='round';
-  let stage=0; const next=()=>{stage++;lineNames(z,lv,put,free);zoneNames(z,put,free);g.globalAlpha=1;g.textBaseline='middle'};
+  g.textBaseline='middle';g.lineJoin='round';for(const[s]of sp1)s.nb=null;
+  let stage=0; const next=()=>{stage++;sggNames(z,put,free);lineNames(z,lv,put,free);zoneNames(z,put,free);g.globalAlpha=1;g.textBaseline='middle'};
   for(const{s,op,hot,A,B,E,F}of list){
     const rk=rt&&rt.key.has(s.i); if(!stage&&!rk&&s.rank<44&&s.i!==sel)next();
     if(focus&&!hot)continue; const big=rk||s.i===sel||op>1&&!rt||s.rank>50&&!rt, foc=focus&&hot;
@@ -348,15 +376,17 @@ function drawStations(z,lv){
     const wt=tw(s.n,f),W2=wt+(tag?tw(tag,tf)+4:0),h=fs*1.18,gp=4+w*.5;
     const mx=(A+E)/2,yy=(B+F)/2, R=[E+gp,yy],Lf=[A-gp-W2,yy],Bt=[mx-W2/2,F+gp+h/2],Tp=[mx-W2/2,B-gp-h/2];
     for(const[x,y]of s.ang?[Bt,Tp,R,Lf]:[R,Lf,Bt,Tp]){
-      const b=[x-2,y-h/2,x+W2+2,y+h/2,s.i]; if(!free(b,s.i,s.rank>=17||z>13)&&s.i!==sel)continue; put(b);
+      const b=[x-2,y-h/2,x+W2+2,y+h/2,s.i]; if(!free(b,s.i,s.rank>=17||z>13)&&s.i!==sel)continue; put(b);s.nb=b;
       const tx=snap(x),ty=snap(y+fs*.355);g.textBaseline='alphabetic';g.font=f;g.lineWidth=3.2;g.strokeStyle=C.halo;g.strokeText(s.n,tx,ty);g.fillStyle=op||rk?C.ink:C.lab;g.fillText(s.n,tx,ty);
       if(tag){const gx=snap(x+wt+4);g.font=tf;g.strokeText(tag,gx,ty);g.fillStyle=dark?'#8fbcff':'#0b57c2';g.fillText(tag,gx,ty)}g.textBaseline='middle';
       hits.push([s.i,x+W2/2,y,b]);break}
   }
   if(!stage)next();
-  // 시군구 이름은 남는 자리에만
-  if(z>8.7&&z<13.5){g.globalAlpha=lerp(z,8.7,0,9.3,.9,12.6,.9,13.5,0);const f=`500 ${lerp(z,9,11,12,14)}px ${FONT}`;g.fillStyle=C.city;
-    for(const l of BASE.lab){const X=snap((l.x-V.x)*k+cx),Y=snap((l.y-V.y)*k+cy);if(X<0||X>W||Y<0||Y>H||l.a*k*k<260)continue;const t=tw(l.n,f),b=[X-t/2-3,Y-9,X+t/2+3,Y+9,-1];if(!free(b,-9))continue;put(b);g.font=f;g.lineWidth=3;g.strokeStyle=C.land;g.strokeText(l.n,X-t/2,Y);g.fillText(l.n,X-t/2,Y)}g.globalAlpha=1}
+  // 승강장이 떨어진 환승역은 점마다 어느 노선인지 적는다
+  for(const[s,p,r]of sp1){const seen=[];for(const u of p){const l=L[u[2].l],t=l.t==='hsr'?'KTX':l.t2.replace(/^수도권 전철 |^서울 /,''),X=u[0],Y=u[1];if(X<-20||X>W+20||Y<-20||Y>H+20||seen.some(q=>q[0]===t&&Math.hypot(q[1]-X,q[2]-Y)<90))continue;
+    const f=`700 11px ${FONT}`,ww=tw(t,f)+12;for(const[a,b,h]of[1,0].flatMap(h=>[[r+5,-8,h],[-r-5-ww,-8,h],[-ww/2,-r-21,h],[-ww/2,r+5,h]])){const q=[X+a,Y+b,X+a+ww,Y+b+16,-30],m=s.nb;if(!free(q,s.i,false)||h&&p.some(o=>o!==u&&Math.hypot(o[0]-X,o[1]-Y)>r&&o[0]>q[0]-r&&o[0]<q[2]+r&&o[1]>q[1]-r&&o[1]<q[3]+r)||m&&q[0]<m[2]&&q[2]>m[0]&&q[1]<m[3]&&q[3]>m[1])continue;put(q);seen.push([t,X,Y]);const fu=u[2].f;
+      g.beginPath();g.roundRect?g.roundRect(q[0],q[1],ww,16,8):g.rect(q[0],q[1],ww,16);g.fillStyle=fu?C.land:l.c;g.fill();if(fu||dark&&l.lum<.34){g.strokeStyle=fu?C.con:'rgba(255,255,255,.55)';g.lineWidth=1.2;g.stroke()}
+      g.font=f;g.fillStyle=fu?C.nc:ton(l.c);g.textBaseline='middle';g.fillText(t,snap(q[0]+6),snap(Y+b+8.5));break}}}
 }
 let lastS='';
 function scaleBar(z){const mpp=40075016.7*Math.cos(LAT(V.y)*Math.PI/180)/(256*2**z);let m=mpp*90;const p=10**Math.floor(Math.log10(m)),n=[5,2,1].find(v=>v*p<=m)*p,t=n>=1000?n/1000+' km':n+' m',px=Math.round(n/mpp);if(t+px!==lastS){lastS=t+px;$('#scale').style.width=px+'px';$('#scale span').textContent=t}}
@@ -467,7 +497,7 @@ function home(){
   <h2 class="gl">묶음별로 켜고 끄기</h2>
   ${GR.map(lineGroup).join('')}
   ${frame('z','신도시·공공주택지구',ZT.map((t,i)=>t.replace(' 신도시','')+' '+ZN.filter(q=>q.k===i).length).join(' · '),()=>ZT.map((t,i)=>{const ls=ZN.filter(q=>q.k===i);return subHead('z'+i,t,ls.length,t)+ls.map(zoneRow).join('')}).join(''))}
-  <div class="foot"><p>운행 노선의 역 위치와 선로는 국가철도공단·서울교통공사 공공데이터와 OpenStreetMap(2026년 9월)을 썼습니다. 여러 노선이 같은 선로를 쓰는 곳은 알아보기 쉽게 나란히 벌려 그렸습니다.</p><p>공사·계획 노선은 제4차 국가철도망 구축계획 고시(2021-936호)와 제5차 계획(안) 공청회 자료, 지자체 도시철도망 계획을 바탕으로 2026년 12월 26일까지 확인한 내용입니다. 제5차 계획은 아직 고시 전이라 바뀔 수 있습니다. 국가철도망 노선은 공청회 자료의 축척이 작은 노선도를 따라 그려 실제와 수백 m 차이 날 수 있고, 그 밖의 계획선은 역을 이은 추정선입니다.</p><p>길찾기 시간은 열차를 기다리는 시간을 빼고 역간 이동시간과 환승 시간만 더한 값입니다. 1~9호선과 급행은 서울시 열차시각표에서 뽑은 역간 시간, 그 밖의 운행 노선은 나무위키의 구간별 소요시간(표정속도)을 역간 거리로 나눈 값, KTX·일반열차는 노선별 평균 속도로 어림한 값입니다. 환승 시간은 서울교통공사 환승역거리 소요시간 자료(걷는 속도 1.2m/s)를 쓰고, 자료가 없는 역은 어림했습니다. ‘짧은 거리’는 거리 차이가 1% 안팎이면 환승이 적은 경로를 고릅니다. 이어서 운행하는 연장선은 환승으로 세지 않습니다. 급행은 1·9호선만 넣었고, 같은 노선의 급행과 일반을 갈아타면 환승으로 셉니다.</p><p>요금은 한국철도공사 운임표(광역전철 2026년 12월 31일, KTX 10월 21일, ITX-새마을·마음과 무궁화호·누리로 8월 19일, ITX-청춘 2025년 4월 18일 기준)와 신분당선·GTX-A·공항철도·각 도시철도 운임표를 따랐습니다. 광역전철 운임표에 없는 지하철역끼리는 두 역 사이 최단거리로 계산하고, 역 사이 거리는 공개된 역간거리 자료를 그 운임표에 맞게 0.15km 안에서 다듬어 씁니다.</p><p>노선색 코드는 위키백과의 한국 철도 노선색 표(한국철도공사 사인류 매뉴얼과 운영사 자료를 정리한 값)와 나무위키 노선 문서를 견주어 적었습니다. 두 자료가 다르면 노선 상세에 함께 적었고, 공사·계획 노선의 색은 상세 화면에만 보입니다.</p><p>신도시·공공주택지구 경계는 국토교통부 택지정보시스템의 사업지구경계(2026년 11월 25일 반영분)를 화면에서 따라 그린 것으로 10~20m 정도 어긋날 수 있습니다. 부동산 거래나 인허가 판단에는 고시 도면을 확인하세요.</p><p>노선·역 자료 © OpenStreetMap contributors (ODbL), 행정경계 통계청, 해외 윤곽 Natural Earth.</p></div>`;
+  <div class="foot"><p>운행 노선의 역 위치와 선로는 국가철도공단·서울교통공사 공공데이터와 OpenStreetMap(2026년 9월)을 썼습니다. 여러 노선이 같은 선로를 쓰는 곳은 나란히 벌려 그렸고, 크게 확대하면 실제 자리에 가깝게 모입니다. 석불·북영천·추암·삼척해변·신보성·대야역은 운임표의 거리로 자리를 구해 수백 m 다를 수 있습니다.</p><p>공사·계획 노선은 제4차 국가철도망 구축계획 고시(2021-936호)와 제5차 계획(안) 공청회 자료, 지자체 도시철도망 계획을 바탕으로 2026년 12월 27일까지 확인한 내용입니다. 제5차 계획은 아직 고시 전이라 바뀔 수 있습니다. 국가철도망 노선은 공청회 자료의 축척이 작은 노선도를 따라 그려 실제와 수백 m 차이 날 수 있고, 그 밖의 계획선은 역을 이은 추정선입니다.</p><p>길찾기 시간은 열차를 기다리는 시간을 빼고 역간 이동시간과 환승 시간만 더한 값입니다. 1~9호선과 급행은 서울시 열차시각표에서 뽑은 역간 시간, 그 밖의 운행 노선은 나무위키의 구간별 소요시간(표정속도)을 역간 거리로 나눈 값, KTX·일반열차는 노선별 평균 속도로 어림한 값입니다. 환승 시간은 서울교통공사 환승역거리 소요시간 자료(걷는 속도 1.2m/s)를 쓰고, 자료가 없는 역은 어림했습니다. ‘짧은 거리’는 거리 차이가 1% 안팎이면 환승이 적은 경로를 고릅니다. 이어서 운행하는 연장선은 환승으로 세지 않습니다. 급행은 1·9호선만 넣었고, 같은 노선의 급행과 일반을 갈아타면 환승으로 셉니다.</p><p>요금은 한국철도공사 운임표(광역전철 2026년 12월 31일, KTX 10월 21일, ITX-새마을·마음과 무궁화호·누리로 8월 19일, ITX-청춘 2025년 4월 18일 기준)와 신분당선·GTX-A·공항철도·각 도시철도 운임표를 따랐습니다. 광역전철 운임표에 없는 지하철역끼리는 두 역 사이 최단거리로 계산하고, 역 사이 거리는 공개된 역간거리 자료를 그 운임표에 맞게 0.15km 안에서 다듬어 씁니다.</p><p>노선색 코드는 위키백과의 한국 철도 노선색 표(한국철도공사 사인류 매뉴얼과 운영사 자료를 정리한 값)와 나무위키 노선 문서를 견주어 적었습니다. 두 자료가 다르면 노선 상세에 함께 적었고, 공사·계획 노선의 색은 상세 화면에만 보입니다.</p><p>신도시·공공주택지구 경계는 국토교통부 택지정보시스템의 사업지구경계(2026년 11월 25일 반영분)를 화면에서 따라 그린 것으로 10~20m 정도 어긋날 수 있습니다. 부동산 거래나 인허가 판단에는 고시 도면을 확인하세요.</p><p>노선·역 자료 © OpenStreetMap contributors (ODbL), 행정경계 통계청(2026년 7월 개편 반영), 해외 윤곽 Natural Earth.</p></div>`;
   window.__home?.(body); // 웹앱에서 설치·업데이트 안내를 덧붙이는 자리
   body.scrollTop=top;
 }

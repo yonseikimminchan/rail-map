@@ -7,8 +7,9 @@ idx={l['id']:i for i,l in enumerate(LINES)}
 XY=lambda lon,lat:np.array([lon*KX,lat*KY])
 # ── 레벨별 오프셋: 도시철도 기준, 국가철도→공사→계획 순으로 바깥쪽에 덧붙임
 SOFT=12
-def bundle_lv(strokes,D=85,minrun=9,gap=14):
-    allp=np.vstack([s['p'] for s in strokes]); tans=np.vstack([tangents(s['p']) for s in strokes])
+# 두 벌을 만든다. 넓게(85m): 멀리서 볼 때 같은 통로의 노선을 한 묶음으로 나란히. 좁게(22m): 가까이 볼 때 정말 같은 선로를 쓰는 곳만 묶고 나머지는 제자리에
+def bundle_lv(strokes,D=85,minrun=9,gap=14,key='p'):
+    allp=np.vstack([s[key] for s in strokes]); tans=np.vstack([tangents(s[key]) for s in strokes])
     sid=np.concatenate([np.full(len(s['p']),i) for i,s in enumerate(strokes)]); start=np.r_[0,np.cumsum([len(s['p']) for s in strokes])]
     okey=np.array([s['order'] for s in strokes]); lvl={s['order']:s['lv'] for s in strokes}
     nbr=cKDTree(allp).query_ball_point(allp,D); comp=[{} for _ in range(len(allp))]
@@ -48,14 +49,14 @@ def bundle_lv(strokes,D=85,minrun=9,gap=14):
             pts=[allp[comp[a+i][k][1]] for k in core if k!=k0 and k in comp[a+i]]
             if k0 in core: pts.append(allp[a+i])
             if pts: base[i]=np.mean(pts,axis=0)
-        if s.get('soft'):   # 자료를 따라 그린 곡선은 그대로 두고, 나란히 벌리는 양만 천천히 바꾼다
-            w=(np.abs(base-allp[a:b]).sum(1)+np.abs(off).sum(1)>0).astype(float)
-            sm=lambda v,q:gaussian_filter1d(v,q,axis=0,mode='nearest')
-            base=allp[a:b]+sm(sm(base-allp[a:b],SOFT),SOFT/2); off=sm(sm(off,SOFT),SOFT/2)
-        elif n>12: base=gaussian_filter1d(base,3.0,axis=0,mode='nearest'); off=gaussian_filter1d(off,3.0,axis=0,mode='nearest')
+        # 모아진 양과 벌리는 양만 천천히 바꾸고, 선 모양은 자료 그대로 둔다
+        sm=lambda v,q:gaussian_filter1d(v,q,axis=0,mode='nearest'); d=base-allp[a:b]
+        if s.get('soft') and key=='p': d=sm(sm(d,SOFT),SOFT/2); off=sm(sm(off,SOFT),SOFT/2)
+        elif n>12: d=sm(d,3.0); off=sm(off,3.0)
+        base=s['fine']+d
         out.append((base,off))
     return out
-B=bundle_lv(S)
+B=bundle_lv(S); TB=bundle_lv(S,D=22,minrun=5,gap=8,key='fine')
 W=45.0
 def rdp(Q,eps,force=()):
     n=len(Q); keep=np.zeros(n,bool); keep[[0,-1]]=True
@@ -73,7 +74,7 @@ strokes=[];ent=[]   # ent: (stroke, 이름, line, 점, 오프셋, 상태, 추정
 newst=collections.defaultdict(list)
 for k,n,la,lo,why in NEWST: newst[k].append((n,XY(lo,la),why))
 NOTE={}
-for si,(s,(base,off)) in enumerate(zip(S,B)):
+for si,(s,(base,off),(tb,to)) in enumerate(zip(S,B,TB)):
     k=s['key']; li=idx[k]; st=LINES[li]['s']; raw=s['p']
     # 역 → 표본 인덱스(순서 유지)
     last=0; loc=[]
@@ -94,7 +95,7 @@ for si,(s,(base,off)) in enumerate(zip(S,B)):
         if d[i]<900: loc.append((i,n,1,0)); NOTE[(li,n)]=why
     loc.sort(key=lambda t:t[0])
     Q=np.c_[base,off*W]; force=sorted({i for i,*_ in loc})
-    k0=rdp(Q,1.5 if k=='incheonktx' else 6,force); k1=rdp(Q,35); k2=rdp(Q,140); k3=rdp(Q,520)
+    k0=rdp(Q,1.5 if k=='incheonktx' else 4,force)|rdp(np.c_[tb,to*20],3,force); k1=rdp(Q,35); k2=rdp(Q,140); k3=rdp(Q,520)
     lev=np.zeros(len(Q),int); lev[k1]=1; lev[k2]=2; lev[k3]=3; keep=k0|k1|k2|k3
     ii=np.where(keep)[0]; pos={int(i):n for n,i in enumerate(ii)}
     X=np.round(base[ii,0]/KX*1e5).astype(int); Y=np.round(base[ii,1]/KY*1e5).astype(int)
@@ -104,8 +105,16 @@ for si,(s,(base,off)) in enumerate(zip(S,B)):
     for n,i in enumerate(ii):
         c=(int(round(off[i,0]*20)),int(round(off[i,1]*20)))
         if c!=pr: o+=[n,c[0],c[1]];pr=c
-    strokes.append(dict(l=li,p=d,o=o,v=''.join(str(lev[i]) for i in ii)))
-    for i,n,f,ap in loc: ent.append((si,pos[i],n,li,base[i],off[i],f,ap))
+    # 가까이 볼 때의 자리: 넓게 묶은 자리와의 차이를 구간별로 [시작, 개수, (경도 위도 벌림x 벌림y 변화)…]
+    TX=np.round(tb[ii,0]/KX*1e5).astype(int)-X; TY=np.round(tb[ii,1]/KY*1e5).astype(int)-Y; TO=np.round((to[ii]-off[ii])*20).astype(int)
+    nz=(np.abs(TX)+np.abs(TY)>3)|(np.abs(TO).sum(1)>1); h=[]
+    for u,v in runs(~nz):
+        if u>0 and v<len(nz) and v-u<4: nz[u:v]=True
+    for u,v in runs(nz):
+        h+=[int(u),int(v-u)]; q=(0,0,0,0)
+        for n in range(u,v): c=(int(TX[n]),int(TY[n]),int(TO[n,0]),int(TO[n,1])); h+=[c[z]-q[z] for z in range(4)]; q=c
+    strokes.append(dict(l=li,p=d,o=o,v=''.join(str(lev[i]) for i in ii),**({'h':h} if h else {})))
+    for i,n,f,ap in loc: ent.append((si,pos[i],n,li,base[i],off[i],f,ap,tb[i],to[i]))
 print('strokes',len(strokes),'pts',sum(len(s['v']) for s in strokes))
 # ── 환승 묶음
 norm=lambda n:re.sub(r'\(.*?\)','',n)
@@ -128,7 +137,7 @@ for n,L in byn.items():
 G=collections.defaultdict(list)
 for i in range(len(ent)): G[fd(i)].append(i)
 KTX=set('행신 서울 수서 영등포 동탄 수원 광명 평택지제 천안아산 오송 대전 김천구미 서대구 동대구 경산 경주 포항 밀양 진영 물금 울산 창원중앙 구포 창원 부산 마산 진주 용산 공주 서대전 계룡 논산 익산 김제 전주 정읍 남원 장성 곡성 광주송정 구례구 나주 순천 목포 여천 여수엑스포 부전 태화강 청량리 상봉 덕소 양평 서원주 영덕 원주 만종 울진 제천 횡성 삼척 단양 둔내 동해 풍기 평창 묵호 영주 진부 정동진 안동 강릉 의성 영천 북울산 남창 기장 신해운대 센텀 판교 부발 가남 감곡장호원 앙성온천 충주 살미 수안보온천 연풍 문경'.split())
-ITX=set('서울 용산 영등포 안양 수원 오산 서정리 평택 천안 조치원 부강 신탄진 대전 옥천 이원 영동 황간 김천 구미 왜관 대구 동대구 경산 청도 상동 밀양 삼랑진 물금 구포 부산 진영 창원중앙 창원 마산 함안 진주 서대전 계룡 논산 강경 익산 김제 신태인 정읍 백양사 장성 광주송정 나주 함평 무안 몽탄 일로 목포 광주 극락강 삼례 전주 임실 오수 남원 곡성 구례구 순천 여천 여수엑스포 아산 온양온천 신창 신례원 예산 홍성 서화성 화성시청 향남 안중 인주 합덕 청량리 덕소 양평 용문 양동 서원주 원주 제천 단양 풍기 영주 안동 의성 군위 영천 아화 경주 북울산 태화강 남창 기장 신해운대 센텀 부전 하양 서경주 포항 월포 영덕 영해 고래불 후포 평해 기성 매화 울진 죽변 흥부 옥원 임원 근덕 삼척 동해 묵호 정동진 강릉 영월 민둥산 사북 고한 태백 도계'.split())
+ITX=set('서울 용산 영등포 안양 수원 오산 서정리 평택 천안 조치원 부강 신탄진 대전 옥천 이원 영동 황간 김천 구미 왜관 대구 동대구 경산 청도 상동 밀양 삼랑진 물금 구포 부산 진영 창원중앙 창원 마산 함안 진주 서대전 계룡 논산 강경 익산 김제 신태인 정읍 백양사 장성 광주송정 나주 함평 무안 몽탄 일로 목포 광주 극락강 삼례 전주 임실 오수 남원 곡성 구례구 순천 여천 여수엑스포 아산 온양온천 신창 신례원 예산 홍성 서화성 화성시청 향남 안중 인주 합덕 청량리 덕소 양평 용문 양동 서원주 원주 제천 단양 풍기 영주 안동 의성 군위 영천 아화 경주 북울산 태화강 남창 기장 신해운대 센텀 부전 하양 서경주 포항 월포 영덕 영해 고래불 후포 평해 기성 매화 울진 죽변 흥부 옥원 임원 근덕 삼척 동해 묵호 정동진 강릉 영월 민둥산 사북 고한 태백 도계 석불 북영천 추암 삼척해변 신보성'.split())
 ITC=set('용산 옥수 왕십리 청량리 상봉 퇴계원 사릉 평내호평 마석 청평 가평 강촌 남춘천 춘천'.split())
 RAILSET={i for i,l in enumerate(LINES) if l['t'] in('rail','hsr')}
 GJ,GC,GG_,L1=idx['GJ'],idx['GC'],idx['GG'],idx['1']
@@ -140,7 +149,7 @@ for root,L in G.items():
     for e in sorted(es,key=lambda e:(e[6],e[3])):
         key=(e[3],round(e[4][0]/120),round(e[4][1]/120))
         if key in seen: continue
-        seen.add(key); m.append([e[3],round(float(e[4][0]/KX),5),round(float(e[4][1]/KY),5),round(float(e[5][0]),2),round(float(e[5][1]),2),e[6]+(4 if e[7] else 0)])
+        seen.add(key); m.append([e[3],round(float(e[4][0]/KX),5),round(float(e[4][1]/KY),5),round(float(e[5][0]),2),round(float(e[5][1]),2),e[6]+(4 if e[7] else 0)]); z=[round(float((e[8][0]-e[4][0])/KX*1e5)),round(float((e[8][1]-e[4][1])/KY*1e5)),round(float(e[9][0]-e[5][0]),2),round(float(e[9][1]-e[5][1]),2)]; m[-1]+=z if abs(z[0])+abs(z[1])>3 or abs(z[2])+abs(z[3])>.05 else []
     li={e[3] for e in es if e[6]==0}; nn=norm(n); t=''
     hasr=bool(li&RAILSET) 
     if nn in KTX and (hasr or li&{GJ,GG_}) and n!='판교(서천)': t+='K'
@@ -183,7 +192,7 @@ sv=[dict(id='K',n='KTX',c='#204080',d='고속열차. 2026년 9월 1일 SRT와 �
  dict(id='I',n='ITX-새마을·마음',c='#C30E2F',d='기존선 급행 열차.',r=part('KB')+part('HN')+part('JL')+part('JH','천안','홍성')+part('GJL','삼랑진','진주')+part('JA')+part('DHL')+part('DGL')+part('TB')+part('YD','동백산','강릉')+part('SHL')),
  dict(id='C',n='ITX-청춘',c='#1CAE4C',d='용산·청량리~춘천을 잇는 준고속 열차.',r=part('GJ','용산','청량리')+part('GC','청량리','춘천'))]
 for s in strokes: s['s']=[x for y in s['s'] for x in y]
-out=dict(asof='2026-12-26',lines=LINES,strokes=strokes,stations=stations,services=sv)
+out=dict(asof='2026-12-27',lines=LINES,strokes=strokes,stations=stations,services=sv)
 def cv(o):
     if isinstance(o,(np.integer,)): return int(o)
     if isinstance(o,(np.floating,)): return float(o)

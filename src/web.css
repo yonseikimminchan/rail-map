@@ -19,3 +19,11 @@
 }
 @media(min-width:760px){#panel{margin-inline-start:env(safe-area-inset-left,0px)}}
 @media(min-width:760px){#toast{inset:auto auto 32px 380px;max-width:420px}}
+/* iPhone·iPad 홈 화면 앱: 상태바 바로 밑에 화면 폭을 채우는 고정된 단색 띠(11px 이상)가 있으면 iOS가 상태바를 그 색으로 칠한다.
+   없으면 처음 뜨는 불러오기 화면의 흰색이 그대로 남는다. 색은 지도의 땅 색과 같다 */
+:root{--map:#f6f5f1}:root.dk{--map:#1a2a30}
+#sb{display:none}
+.ios{--st:calc(12px + env(safe-area-inset-top,0px))}
+.ios #sb{display:block;position:fixed;inset:0 0 auto 0;height:var(--st);background-color:var(--map);z-index:80;pointer-events:none}
+@media(max-width:759px){.ios #ctl{top:calc(8px + var(--st))}.ios #sel{top:calc(8px + var(--st))}.ios #toast{top:calc(62px + var(--st))}}
+@media(min-width:760px){.ios #panel{top:calc(8px + var(--st))}}

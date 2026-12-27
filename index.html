@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>전국 철도 노선 지도</title>
+<script>(()=>{const r=document.documentElement;let m='auto';try{m=JSON.parse(localStorage.getItem('krrail1')||'{}').mapMode||'auto'}catch{}if(m==='dark'||m==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches)r.classList.add('dk');if(navigator.standalone)r.classList.add('ios')})()</script>
 <meta name="description" content="전국 철도 노선 지도. 운행 노선과 공사·계획 노선을 실제 위치에서 보고, 최단시간·환승 적게·짧은 거리로 길을 찾습니다.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <style>
@@ -44,9 +45,18 @@ button{cursor:pointer;background:none;border:0;padding:0;text-align:start}
 }
 @media(min-width:760px){#panel{margin-inline-start:env(safe-area-inset-left,0px)}}
 @media(min-width:760px){#toast{inset:auto auto 32px 380px;max-width:420px}}
+/* iPhone·iPad 홈 화면 앱: 상태바 바로 밑에 화면 폭을 채우는 고정된 단색 띠(11px 이상)가 있으면 iOS가 상태바를 그 색으로 칠한다.
+   없으면 처음 뜨는 불러오기 화면의 흰색이 그대로 남는다. 색은 지도의 땅 색과 같다 */
+:root{--map:#f6f5f1}:root.dk{--map:#1a2a30}
+#sb{display:none}
+.ios{--st:calc(12px + env(safe-area-inset-top,0px))}
+.ios #sb{display:block;position:fixed;inset:0 0 auto 0;height:var(--st);background-color:var(--map);z-index:80;pointer-events:none}
+@media(max-width:759px){.ios #ctl{top:calc(8px + var(--st))}.ios #sel{top:calc(8px + var(--st))}.ios #toast{top:calc(62px + var(--st))}}
+@media(min-width:760px){.ios #panel{top:calc(8px + var(--st))}}
 </style>
 </head>
 <body>
+<div id="sb" aria-hidden="true"></div><script>(()=>{const r=document.documentElement,c=()=>getComputedStyle(r).getPropertyValue('--map').trim();let b=document.getElementById('sb'),o='';const f=()=>{const n=c();if(n===o)return;if(o){const x=b.cloneNode();b.replaceWith(x);b=x}o=n;document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=n)};f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:['class']})})()</script>
 <style>
 #map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
 #map.drag{cursor:grabbing}
@@ -240,7 +250,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 <div id="info"><div id="scale"><span></span></div><div>© OpenStreetMap contributors</div></div>
 <div id="load"><h1>전국 철도 노선 지도</h1><p id="lmsg">지도 데이터를 불러오는 중입니다</p><div id="bar"><i></i></div></div>
 
-<script>window.RAIL_V="56aa0eaee2"</script>
+<script>window.RAIL_V="4b86db7bfa"</script>
 <script src="route.js"></script>
 <script src="fare.js"></script>
 <script src="web.js"></script>
