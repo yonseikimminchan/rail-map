@@ -1,8 +1,7 @@
 """요금 계산용 자료 만들기 → data/fare.json
  d  : 도시철도·광역전철 역 사이 거리(0.1km 단위). 공개된 역간거리표에서 가져오고, 두 자료가 어긋나면 지도에서 잰 값에 가까운 쪽을 쓴다
- k  : KTX 일반실 운임(한국철도공사 KTX 운임표 2026. 9. 1. 기준)
- kr : 운임표에 없는 구간을 어림할 때 쓰는 km당 값(운임표로 맞춘 값)
- ax : 공항철도 일반열차 역간 운임(공항철도, 어른 교통카드)"""
+ ax : 공항철도 일반열차 역간 운임(공항철도, 어른 교통카드)
+ 이어서 fitfare.js가 거리를 광역전철 운임표에 맞추고 한국철도공사 운임표를 붙인다"""
 import json,re,glob,collections,os
 H=os.path.expanduser('~/'); N=json.load(open(H+'build/net.json')); nm=N['names']; N0=N['N0']
 rail=json.load(open(H+'rail-map/data/rail.json')); L={l['id']:l for l in rail['lines']}
@@ -45,18 +44,6 @@ for l,es in ed.items():
         tot+=1; used+=x is not None; v+= [a,b,round((x if x is not None else km*sc)*100)]
     out[l]=v; rep.append('%s %d/%d %.1f(지도 %.1f)'%(l,sum(x is not None for x in r),len(r),sum(v[2::3])/100,sum(e[2] for e in es)))
 print('공식 거리',used,'/',tot); print(' · '.join(rep))
-ix=lambda n,l=None: next((i for i,x in enumerate(nm[:N0]) if x==n and (l is None or 'K' in rail['stations'][i]['t'])),None)
-K=collections.defaultdict(set); miss=set()
-for a,b,w,_ in FX['rows']:
-    p,q=[ix(x,1) if ix(x,1) is not None else ix(x) for x in(a,b)]
-    if p is None or q is None: miss|={x for x,y in((a,p),(b,q)) if y is None}; continue
-    K[tuple(sorted((p,q)))].add(w)
-s=ix('서울',1); KE={}   # 강릉선은 2026년 9월 이후 운임을 확인하지 못해 '약'으로 보여 준다
-for n,w in FX['gn'].items():
-    i=ix(n,1)
-    if i is None: miss.add(n)
-    else: KE[tuple(sorted((s,i)))]=w
-print('KTX 쌍',len(K),'못 찾은 역',miss)
 AX=['서울','공덕','홍대입구','디지털미디어시티','마곡나루','김포공항','계양','검암','청라국제도시','영종','운서','공항화물청사','인천공항1터미널','인천공항2터미널']
 AT='''1550
 1550 1550
@@ -72,5 +59,5 @@ AT='''1550
 4750 4650 4650 4550 4350 4350 3850 3200 2600 1300 1200 1200
 5350 5250 5250 5150 4950 4950 4450 3800 3200 1900 1800 1200 1200'''
 al={norm(nm[i]):i for e in ed['AX'] for i in e[:2]}; axs=[al[norm(n)] for n in AX]
-json.dump({'n':N0,'asof':'2026-12-27','d':out,'k':[[a,b,*sorted(w)] for (a,b),w in sorted(K.items())],'ke':[[a,b,w] for (a,b),w in KE.items()],'ax':{'s':axs,'f':[[int(x) for x in r.split()] for r in AT.split('\n')]}},open(H+'rail-map/data/fare.json','w'),ensure_ascii=False,separators=(',',':'))
+json.dump({'n':N0,'asof':'2026-12-27','d':out,'ax':{'s':axs,'f':[[int(x) for x in r.split()] for r in AT.split('\n')]}},open(H+'rail-map/data/fare.json','w'),ensure_ascii=False,separators=(',',':'))
 import os; print(os.path.getsize(H+'rail-map/data/fare.json'))

@@ -35,7 +35,7 @@ const lum=c=>{const n=parseInt(c.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255
 const ton=c=>lum(c)>.66?'#14202b':'#fff';
 
 /* ── 데이터 불러오기 ── */
-const SIZE={'data/base.json':640000,'data/rail.json':660000,'data/zones.json':105000,'data/time.json':49000,'data/fare.json':18000};
+const SIZE={'data/base.json':640000,'data/rail.json':660000,'data/zones.json':105000,'data/time.json':49000,'data/fare.json':111000};
 let got=0; const total=Object.values(SIZE).reduce((a,b)=>a+b);
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw Error(u+' '+r.status);
@@ -467,7 +467,7 @@ function home(){
   <h2 class="gl">묶음별로 켜고 끄기</h2>
   ${GR.map(lineGroup).join('')}
   ${frame('z','신도시·공공주택지구',ZT.map((t,i)=>t.replace(' 신도시','')+' '+ZN.filter(q=>q.k===i).length).join(' · '),()=>ZT.map((t,i)=>{const ls=ZN.filter(q=>q.k===i);return subHead('z'+i,t,ls.length,t)+ls.map(zoneRow).join('')}).join(''))}
-  <div class="foot"><p>운행 노선의 역 위치와 선로는 국가철도공단·서울교통공사 공공데이터와 OpenStreetMap(2026년 9월)을 썼습니다. 여러 노선이 같은 선로를 쓰는 곳은 알아보기 쉽게 나란히 벌려 그렸습니다.</p><p>공사·계획 노선은 제4차 국가철도망 구축계획 고시(2021-936호)와 제5차 계획(안) 공청회 자료, 지자체 도시철도망 계획을 바탕으로 2026년 12월 26일까지 확인한 내용입니다. 제5차 계획은 아직 고시 전이라 바뀔 수 있습니다. 국가철도망 노선은 공청회 자료의 축척이 작은 노선도를 따라 그려 실제와 수백 m 차이 날 수 있고, 그 밖의 계획선은 역을 이은 추정선입니다.</p><p>길찾기 시간은 열차를 기다리는 시간을 빼고 역간 이동시간과 환승 시간만 더한 값입니다. 1~9호선과 급행은 서울시 열차시각표에서 뽑은 역간 시간, 그 밖의 운행 노선은 나무위키의 구간별 소요시간(표정속도)을 역간 거리로 나눈 값, KTX·일반열차는 노선별 평균 속도로 어림한 값입니다. 환승 시간은 서울교통공사 환승역거리 소요시간 자료(걷는 속도 1.2m/s)를 쓰고, 자료가 없는 역은 어림했습니다. ‘짧은 거리’는 거리 차이가 1% 안팎이면 환승이 적은 경로를 고릅니다. 이어서 운행하는 연장선은 환승으로 세지 않습니다. 급행은 1·9호선만 넣었고, 같은 노선의 급행과 일반을 갈아타면 환승으로 셉니다.</p><p>요금은 한국철도공사 광역철도 여객운송 약관과 운임표(2025년 6월 28일 시행), 신분당선·GTX-A·공항철도와 각 도시철도 운임표, KTX 운임표(2026년 9월 1일 기준)를 따랐습니다. 수도권 전철은 두 역 사이 최단거리로 계산하고, 역 사이 거리는 공개된 역간거리 자료를, 자료가 없는 구간은 지도에서 잰 거리를 씁니다.</p><p>노선색 코드는 위키백과의 한국 철도 노선색 표(한국철도공사 사인류 매뉴얼과 운영사 자료를 정리한 값)와 나무위키 노선 문서를 견주어 적었습니다. 두 자료가 다르면 노선 상세에 함께 적었고, 공사·계획 노선의 색은 상세 화면에만 보입니다.</p><p>신도시·공공주택지구 경계는 국토교통부 택지정보시스템의 사업지구경계(2026년 11월 25일 반영분)를 화면에서 따라 그린 것으로 10~20m 정도 어긋날 수 있습니다. 부동산 거래나 인허가 판단에는 고시 도면을 확인하세요.</p><p>노선·역 자료 © OpenStreetMap contributors (ODbL), 행정경계 통계청, 해외 윤곽 Natural Earth.</p></div>`;
+  <div class="foot"><p>운행 노선의 역 위치와 선로는 국가철도공단·서울교통공사 공공데이터와 OpenStreetMap(2026년 9월)을 썼습니다. 여러 노선이 같은 선로를 쓰는 곳은 알아보기 쉽게 나란히 벌려 그렸습니다.</p><p>공사·계획 노선은 제4차 국가철도망 구축계획 고시(2021-936호)와 제5차 계획(안) 공청회 자료, 지자체 도시철도망 계획을 바탕으로 2026년 12월 26일까지 확인한 내용입니다. 제5차 계획은 아직 고시 전이라 바뀔 수 있습니다. 국가철도망 노선은 공청회 자료의 축척이 작은 노선도를 따라 그려 실제와 수백 m 차이 날 수 있고, 그 밖의 계획선은 역을 이은 추정선입니다.</p><p>길찾기 시간은 열차를 기다리는 시간을 빼고 역간 이동시간과 환승 시간만 더한 값입니다. 1~9호선과 급행은 서울시 열차시각표에서 뽑은 역간 시간, 그 밖의 운행 노선은 나무위키의 구간별 소요시간(표정속도)을 역간 거리로 나눈 값, KTX·일반열차는 노선별 평균 속도로 어림한 값입니다. 환승 시간은 서울교통공사 환승역거리 소요시간 자료(걷는 속도 1.2m/s)를 쓰고, 자료가 없는 역은 어림했습니다. ‘짧은 거리’는 거리 차이가 1% 안팎이면 환승이 적은 경로를 고릅니다. 이어서 운행하는 연장선은 환승으로 세지 않습니다. 급행은 1·9호선만 넣었고, 같은 노선의 급행과 일반을 갈아타면 환승으로 셉니다.</p><p>요금은 한국철도공사 운임표(광역전철 2026년 12월 31일, KTX 10월 21일, ITX-새마을·마음과 무궁화호·누리로 8월 19일, ITX-청춘 2025년 4월 18일 기준)와 신분당선·GTX-A·공항철도·각 도시철도 운임표를 따랐습니다. 광역전철 운임표에 없는 지하철역끼리는 두 역 사이 최단거리로 계산하고, 역 사이 거리는 공개된 역간거리 자료를 그 운임표에 맞게 0.15km 안에서 다듬어 씁니다.</p><p>노선색 코드는 위키백과의 한국 철도 노선색 표(한국철도공사 사인류 매뉴얼과 운영사 자료를 정리한 값)와 나무위키 노선 문서를 견주어 적었습니다. 두 자료가 다르면 노선 상세에 함께 적었고, 공사·계획 노선의 색은 상세 화면에만 보입니다.</p><p>신도시·공공주택지구 경계는 국토교통부 택지정보시스템의 사업지구경계(2026년 11월 25일 반영분)를 화면에서 따라 그린 것으로 10~20m 정도 어긋날 수 있습니다. 부동산 거래나 인허가 판단에는 고시 도면을 확인하세요.</p><p>노선·역 자료 © OpenStreetMap contributors (ODbL), 행정경계 통계청, 해외 윤곽 Natural Earth.</p></div>`;
   window.__home?.(body); // 웹앱에서 설치·업데이트 안내를 덧붙이는 자리
   body.scrollTop=top;
 }
@@ -627,7 +627,7 @@ function pickSt(i,typed){
   const k=typed||R[R.act]<0&&keysR().includes(R.act)?R.act:gapR()||R.act;setSt(k,i);R.act=gapR()||k;calcRoute();
   const n=gapR();if(typed&&n)$('#r'+n).focus();else document.activeElement?.blur?.();
 }
-const findR=q=>RailRoute.find(NET,R.a,R.b,{metro:R.metro,nox:R.nox,via:R.vo?R.v:-1,...q});
+const findR=q=>fareF()&&RailRoute.find(NET,R.a,R.b,{metro:R.metro,nox:R.nox,via:R.vo?R.v:-1,...q});
 function calcRoute(still){
   for(const k of keysR()){const e=$('#r'+k);if(e)e.value=R[k]<0?'':ST[R[k]].n}
   body.querySelectorAll('[data-plan]').forEach(b=>b.setAttribute('aria-checked',(b.dataset.plan==='1')===R.plan));$('.tr2 [data-metro]')?.setAttribute('aria-checked',!R.metro);$('.tr2 [data-nox]')?.setAttribute('aria-checked',!R.nox);
@@ -672,8 +672,8 @@ function showRoute(go){
      ${w?`${cmp()}${fare(v)}<ol class="rs">${v.legs.map(leg).join('')}<li class="fin"><button data-st="${R.b}"><b>${esc(ST[R.b].n)}</b><em>도착</em></button></li></ol>`:''}</div>`};
   const n0=new Set([res.fast,res.few,res.near]).size,rest=ls.length-n0,any=ls.some(v=>v.legs.some(g=>g.tr!=='m')),fu=ls.some(v=>v.fu.length);
   o.innerHTML=`${wait}${R.plan&&!fu?'<p class="gain no">공사·계획 노선을 넣어도 지금 운행하는 노선이 가장 낫습니다.</p>':''}${ls.length>1?`<p class="sub cnt">경로 ${ls.length}개 · 누르면 자세히 나옵니다</p>`:''}<div class="rcs" role="radiogroup" aria-label="경로 고르기">${ls.map((v,i)=>(i===n0?`<p class="seg">다른 경로 ${rest}개</p>`:'')+card(v,i)).join('')}</div>
-   <p class="note">요금은 어른 교통카드 기준이고, 역 사이 거리 자료로 계산해 실제와 100원쯤 다를 수 있습니다. ‘약’은 운임표에서 확인하지 못해 어림한 금액입니다. 정기권·정액권과 환급은 넣지 않았습니다.</p>
-   <p class="note">시간은 역간 이동시간과 환승 시간을 더한 값이고, 열차를 기다리는 시간은 넣지 않았습니다. 급행은 1·9호선만 넣었고, 급행이 자주 오지 않는 시간에는 일반열차가 더 빠를 수 있습니다. ‘약’이 붙은 환승 시간은 공식 자료가 없어 어림한 값입니다.${any?' KTX·일반열차는 선로가 이어지는지를 보고 찾으므로 실제 열차 편성과 다를 수 있습니다.':''}${fu?' 공사·계획 구간의 시간은 비슷한 노선으로 추정했고, 역 위치와 운행 방식이 바뀔 수 있습니다.':''}</p>`;
+   <p class="note">요금은 어른 기준이고 전철은 교통카드 요금입니다. 코레일 전철·열차는 한국철도공사 운임표 값이고, 그 운임표에 없는 지하철역끼리는 같은 방식으로 계산해 드물게 100원 다를 수 있습니다. ‘약’은 운임표에 없어 어림한 금액입니다. 정기권·정액권과 환급은 넣지 않았습니다.</p>
+   <p class="note">시간은 역간 이동시간과 환승 시간을 더한 값이고, 열차를 기다리는 시간은 넣지 않았습니다. 급행은 1·9호선만 넣었고, 급행이 자주 오지 않는 시간에는 일반열차가 더 빠를 수 있습니다. ‘약’이 붙은 환승 시간은 공식 자료가 없어 어림한 값입니다.${any?' KTX·일반열차는 코레일 운임표에 있는 직통 구간만 한 번에 가는 것으로 칩니다. 하루 몇 번만 다니는 구간도 있으니 타기 전에 시각표를 확인하세요.':''}${fu?' 공사·계획 구간의 시간은 비슷한 노선으로 추정했고, 역 위치와 운행 방식이 바뀔 수 있습니다.':''}</p>`;
   if(go){let b=[1e9,1e9,-1e9,-1e9];for(const q of pc){const s=SK[q.si];for(let j=q.f;j<=q.t;j++){b[0]=Math.min(b[0],s.x[j]);b[1]=Math.min(b[1],s.y[j]);b[2]=Math.max(b[2],s.x[j]);b[3]=Math.max(b[3],s.y[j])}}fit(b,14,28)}
 }
 /* ── 요금 체계표 ── */
@@ -682,10 +682,10 @@ function openFare({leg,line}){
   const F=fareF();let k,c={},nm,sub,back,plan,tt='';
   if(leg!=null){
     if(view.t==='route')R.y=body.scrollTop;const ls=R.res.list,p=typeof R.pick==='number'?ls[R.pick]||ls[0]:R.res[R.pick],v=p.legs[leg],f=fareOf(p),t=f.tk.filter(t=>t.legs.includes(leg)),q=t.length>1?t.find(t=>t.k===v.k)||t[0]:t[0];R.more=true;
-    k=v.k;c={a:v.a,b:v.b,t:q};plan=v.fu.length>0;nm=v.tr==='K'?'KTX':v.tr==='C'?'ITX-청춘':v.tr==='n'?'일반열차':v.xp>=0?`${L[v.ls[0]].n} 급행`:[...new Set(v.ls.map(i=>L[i].t2))].filter((n,i,a)=>!a.some((m,j)=>j!==i&&n.startsWith(m))).join('·');
+    k=v.k;c={a:v.a,b:v.b,t:q};plan=v.fu.length>0&&q.plan;nm=v.tr==='K'?'KTX':v.tr==='C'?'ITX-청춘':v.tr==='n'?'일반열차':v.xp>=0?`${L[v.ls[0]].n} 급행`:[...new Set(v.ls.map(i=>L[i].t2))].filter((n,i,a)=>!a.some((m,j)=>j!==i&&n.startsWith(m))).join('·');
     sub=`${ST[v.a].n} → ${ST[v.b].n}`;back='data-route>‹ 길찾기 결과';
     const mix=q.legs.length>1;tt=`<div class="fr z"><p class="ft0"><b>${mix?'갈아탄 노선까지 합쳐':'이 구간'} ${wonT(q)}</b><span>${whoT([q])}</span></p><dl>${q.rows.map((r,i)=>`<dt>${q.or&&i?'또는 ':''}${esc(r[0])}${r[2]?`<small>${esc(r[2])}</small>`:''}</dt><dd>${r[1]<0?'−':''}${wn(Math.abs(r[1]))}원</dd>`).join('')}</dl></div>`;
-  }else{const l=L[line];k=kindL(l);nm=l.t2;plan=l.s!=='o';sub='';back=`data-lb="${line}">‹ ${esc(l.t2)}`;c={a:k==='K'?ST.findIndex(s=>s.t.includes('K')&&s.n===({HS:'수서',HH:'용산'}[l.id]||'서울')):k==='A'?F.ax&&F.ax.s[0]:null}}
+  }else{const l=L[line];k=kindL(l);nm=l.t2;plan=l.s!=='o';sub='';back=`data-lb="${line}">‹ ${esc(l.t2)}`;const M={K:[F.K,F.KM],N:[F.RM,F.RS],C:[F.RC],H:[F.TH],E:[F.TE]}[k];c={a:M?RailFare.from(F,M,line,l.id==='bukulsan'?'북울산':{HS:'수서',HH:'용산'}[l.id]):k==='A'?F.ax&&F.ax.s[0]:null};if(l.id==='bukulsan'){plan=false;sub='2026년 12월 31일 개통 예정'}}
   const T=RailFare.table(F,k,c),same=T.n===nm||T.n.startsWith(nm);view={t:'fare'};q.value='';$('#qx').hidden=true;
   body.innerHTML=`<div class="det fare"><button class="back" ${back}</button><h2>${esc(nm)} 요금</h2>${sub?`<p class="sub">${esc(sub)}</p>`:''}
    ${plan?`<p class="gain">${k==='R'||k==='Z'?'':`아직 개통하지 않아 요금이 정해지지 않았습니다. ${esc(T.n)} 체계로 추정합니다.`}</p>`:k==='S'&&!same?'<p class="sub">수도권 통합요금을 따르고, 별도운임은 없습니다.</p>':''}${tt}

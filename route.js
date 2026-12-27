@@ -19,12 +19,21 @@ const FORK=[
  ['GC','망우',['광운대'],['상봉'],1],['GC','망우',['광운대'],['신내'],0],
  ['6','응암',['역촌'],['구산'],1],['6','응암',['새절'],['역촌','구산'],0],
  ['K','경주',['동대구'],['포항'],0],['K','경주',['동대구'],['북울산'],1],['K','경주',['울산'],['포항','영천'],1],
- ['K','삼랑진',['밀양'],['진영'],0],['N','삼랑진',['밀양'],['한림정'],0],
+ ['K','경주',['영천'],['포항'],1],['K','경주',['영천'],['북울산'],0],['K','강릉',['진부'],['정동진'],0],['K','서원주',['원주'],['만종'],1],['K','삼랑진',['물금','구포'],['진영'],1],['K','삼랑진',['밀양'],['진영'],0],['N','삼랑진',['밀양'],['한림정'],0],
  /* 선로는 이어져도 그쪽으로 이어서 다니는 열차가 없는 곳 */
+ ['N','조치원',['전의','부강'],['오송'],0],['N','광주송정',['장성','백양사'],['서광주'],0],['N','보성',['득량'],['장동','장흥'],0],['N','보성',['명봉'],['장동','장흥'],1],
+ ['N','영천',['하양'],['군위','의성','아화'],0],['N','경주',['아화'],['서경주'],0],
+ ['N','동대구',['하양','영천'],['대구'],1],['N','김천',['옥산'],['추풍령','구미'],1],
  ['N','영주',['예천'],['봉화','풍기','안동'],1],['N','익산',['군산'],['함열','김제','삼례'],1],['N','충주',['앙성온천','살미'],['주덕','삼탄'],1],
  ['N','순천',['구례구','여천'],['광양','벌교'],1],['N','홍성',['내포','합덕','화성시청'],['광천','삽교'],1],
  ['N','제천',['CB:봉양'],['쌍용(영월)','단양'],1],['N','봉양',['JA:제천'],['삼탄'],1],
  ['N','대전조차장',['서대전'],['신탄진'],0],['K','대전조차장',['서대전'],['신탄진','오송'],0],['N','대전조차장',['서대전'],['대전'],1],['K','대전조차장',['서대전'],['대전'],1]];
+/* KTX는 계통이 다르면 바로 이어 타지 못한다(한국철도공사 KTX 운임표의 구간 기준). no 서지 않는 역, l 다니는 선로
+   K 경부·경전·동해(포항)와 서울·수서발 호남·전라, Ks 수원을 지나는 경부, Kh 용산·영등포에 서는 호남·전라, Ke KTX-이음(강릉선·중앙선·중부내륙선), Kd 동해선 KTX-이음(강릉~부전) */
+const KFAM={K:{no:['용산','영등포'],l:['HG','HS','HH','KB','HN','JL','GJL','DHL']},Ks:{no:['용산','서대구'],l:['HG','KB']},Kh:{no:[],l:['HG','HH','HN','JL']},Ke:{no:['용산','영등포'],l:['HG','JA','GN','YD','JBN','GG','DHL']},Kd:{no:['센텀','신해운대','기장','남창'],l:['YD','DHL']}};
+const KCUT={'K DHL':['경주','포항'],'K KB':['대전','부산'],'Ks KB':['서울','대전'],'Ks HG':['대전','부산'],'Kh HG':['서울','대전조차장'],'Ke HG':['서울','용산'],'Ke DHL':['부전','경주']};
+/* 일반열차가 다니지 않는 노선과 서지 않는 역(무궁화호·ITX 운임표에 없음) */
+const NOGEN={l:new Set(['GN','JBN']),s:new Set(['서대구','상봉'])};
 const WALK=[['아산','천안아산']];            // 역 이름은 다르지만 이어진 곳
 const ONEWAY6=['응암','역촌','불광','독바위','연신내','구산','응암']; // 6호선 응암 순환은 한 방향
 const XI=new Set(['개봉','역곡','부천','송내','부평','동암','주안','제물포','동인천']); // 경인선 급행과 일반이 같은 승강장을 쓰는 역
@@ -47,7 +56,7 @@ function makeNet(d,tm){
     for(let j=0;j<stops.length-1;j++){const[a,i]=stops[j],[b,h]=stops[j+1];if(a===b||i===h)continue;
       const km=Math.abs(s.c[h]-s.c[i]),sg=h>i?1:-1,dA=dirAt(s,i,sg),dB=dirAt(s,h,-sg),n=E.length,ow=oneway&&oneway(j);
       if(L[l].id==='dgcwgd'&&[a,b].map(name).sort().join()==='경산,동대구')continue; // 기존 경부선과 같은 선로
-      const base={tr,l,si,j,km,fam,loop:stops[0][0]===stops[stops.length-1][0]?stops.length-1:0,oa:okay(a),ob:okay(b),pl:!!pl||L[l].s!=='o'};
+      const base={tr,l,si,j,km,fam,bf:tr==='K'?'K':0,loop:stops[0][0]===stops[stops.length-1][0]?stops.length-1:0,oa:okay(a),ob:okay(b),pl:!!pl||L[l].s!=='o'};
       E.push({...base,a,b,f:i,t:h,d:dA,e:[-dB[0],-dB[1]],fw:1,rv:n+1,ban:false});
       E.push({...base,a:b,b:a,f:h,t:i,oa:base.ob,ob:base.oa,d:dB,e:[-dA[0],-dA[1]],fw:0,rv:n,ban:!!ow});
       for(const e of[n,n+1])(out[E[e].a]=out[E[e].a]||[]).push(e)}
@@ -64,20 +73,24 @@ function makeNet(d,tm){
   const HG=of('HG')[0],KB=of('KB')[0],HN=of('HN').find(i=>SK[i].st.length>5);
   {const s=SK[HN],a=s.st.find(v=>ST[v[0]].n==='대전')[1],b=s.st.find(v=>ST[v[0]].n==='서대전')[1];let p=a;for(let i=Math.min(a,b);i<=Math.max(a,b);i++)if(nearest(KB,s.x[i],s.y[i])[0]<.12&&s.y[i]>s.y[p])p=i;
     const J=pseudo(s.x[p],s.y[p]);pn[J]='대전조차장';inj(HN,J,p);inj(KB,J,nearest(KB,s.x[p],s.y[p])[1]);const h=nearest(HG,s.x[p],s.y[p]);if(h[0]<.4)inj(HG,J,h[1]);s.st=s.st.filter(v=>ST[v[0]].n!=='대전')}
-  {const y=byN['용산'].find(i=>ST[i].t.includes('K'));if(y!=null)inj(HG,y,nearest(HG,ST[y].x,ST[y].y)[1])}
+  for(const n of['용산','영등포']){const y=byN[n].find(i=>ST[i].t.includes('K'));if(y!=null)inj(HG,y,nearest(HG,ST[y].x,ST[y].y)[1])}
   const IK=of('incheonktx')[0];let JK=-1;if(IK!=null){const s=SK[IK],e=s.x.length-1;JK=pseudo(s.x[e],s.y[e]);inj(IK,JK,e);inj(HG,JK,nearest(HG,s.x[e],s.y[e])[1])}
   const stopsOf=(si,keep,lo=0,hi=1e9)=>[...SK[si].st,...(extra.get(si)||[])].filter(([g,p])=>p>=lo&&p<=hi&&(g>=N0||keep(g))).sort((a,b)=>a[1]-b[1]);
   // 2) 일반열차
-  SK.forEach((s,si)=>{const l=L[s.l];if(!(l.t==='rail'||l.t==='plan'&&isR(l)&&l.hk==='r')||l.u)return;
-    addRun('n',si,stopsOf(si,()=>true).filter(v=>v[0]<N0||si===KB||si===HN),'N',g=>g>=N0?9:flag.get(g*1000+s.l)||0)});
+  SK.forEach((s,si)=>{const l=L[s.l];if(!(l.t==='rail'||l.t==='plan'&&isR(l)&&l.hk==='r')||l.u||NOGEN.l.has(l.id))return;
+    addRun('n',si,stopsOf(si,g=>l.s!=='o'||!NOGEN.s.has(ST[g].n)).filter(v=>v[0]<N0||si===KB||si===HN),'N',g=>g>=N0?9:flag.get(g*1000+s.l)||0)});
   // 3) KTX: 실제 운행 구간만
   //    서지 않아도 선로가 갈라지는 역은 지나는 점으로 넣는다
   const K=d.services.find(s=>s.id==='K'),Cc=d.services.find(s=>s.id==='C'),cnt=new Map(),span=[...K.r];
   SK.forEach((s,si)=>{const l=L[s.l];if(l.t==='plan'&&!l.u&&isR(l))span.push([si,0,1e9])});
   for(const[si,f,t]of span)for(const g of new Set(SK[si].st.filter(v=>v[1]>=Math.min(f,t)&&v[1]<=Math.max(f,t)).map(v=>v[0])))cnt.set(g,(cnt.get(g)||0)+1);
-  for(const[si,f,t]of K.r)addRun('K',si,stopsOf(si,g=>ST[g].t.includes('K')||cnt.get(g)>1,Math.min(f,t),Math.max(f,t)),'K',g=>g>=N0||!ST[g].t.includes('K')?9:0);
-  SK.forEach((s,si)=>{const l=L[s.l];if(l.t!=='plan'||l.u||!isR(l))return;addRun('K',si,stopsOf(si,()=>true),'K',g=>g>=N0?9:flag.get(g*1000+s.l)||0)});
-  for(const[si,f,t]of Cc.r)if(L[SK[si].l].id==='GC')addRun('K',si,stopsOf(si,g=>ST[g].n==='청량리'||ST[g].n==='춘천',Math.min(f,t),Math.max(f,t)),'K',g=>0,null,true); // 춘천속초선이 열리면 용산에서 바로 이어진다
+  const okK=fm=>g=>g>=N0||!ST[g].t.includes('K')||KFAM[fm].no.includes(ST[g].n)?9:0,posN=(si,n)=>{const v=SK[si].st.find(v=>ST[v[0]].n===n)||(extra.get(si)||[]).find(v=>name(v[0])===n);return v&&v[1]};
+  for(const[si,f0,t0]of K.r)for(const fm in KFAM){let f=Math.min(f0,t0),t=Math.max(f0,t0);const i=L[SK[si].l].id,c=KCUT[fm+' '+i],east=SK[si].st.some(v=>ST[v[0]].n==='청량리'&&v[1]>=f&&v[1]<=t);
+    if(i==='GJ'?fm==='Ks'||fm==='Kd'||east&&fm!=='Ke':!KFAM[fm].l.includes(i))continue; // 경의중앙선: 행신~서울은 함께, 용산~청량리는 KTX-이음만
+    if(c){const p=posN(si,c[0]),q=posN(si,c[1]);if(p==null||q==null)continue;f=Math.max(f,Math.min(p,q));t=Math.min(t,Math.max(p,q));if(f>=t)continue}
+    addRun('K',si,stopsOf(si,g=>ST[g].t.includes('K')||cnt.get(g)>1,f,t),fm,okK(fm))}
+  SK.forEach((s,si)=>{const l=L[s.l];if(l.t!=='plan'||l.u||!isR(l))return;for(const fm in KFAM)if(fm!=='Ks')addRun('K',si,stopsOf(si,()=>true),fm,g=>g>=N0?9:flag.get(g*1000+s.l)||0)});
+  for(const[si,f,t]of Cc.r)if(L[SK[si].l].id==='GC')addRun('K',si,stopsOf(si,g=>ST[g].n==='청량리'||ST[g].n==='춘천',Math.min(f,t),Math.max(f,t)),'Ke',g=>0,null,true); // 춘천속초선이 열리면 서울에서 바로 이어진다
   // 4) ITX-청춘
   for(const[si,f,t]of Cc.r)addRun('C',si,stopsOf(si,g=>ST[g].t.includes('C'),Math.min(f,t),Math.max(f,t)),'C',g=>g>=N0?9:0);
   // 5) 급행전철(1·9호선): 급행역끼리 바로 잇는다. 같은 노선의 일반열차와는 갈아타야 한다
@@ -121,7 +134,7 @@ function turn(net,e,f){
   if(e.xp!=null)return e.fw===f.fw&&(e.fw?f.j-e.j:e.j-f.j)===1?0:1;
   if(e.si===f.si&&e.fw===f.fw){const q=e.fw?f.j-e.j:e.j-f.j;if(q===1||e.loop&&q===1-e.loop)return 0}
   const s=net.name(e.b);
-  for(const k of net.forks)if(k.k===e.fam&&k.s===s){
+  for(const k of net.forks)if(k.k===(e.tr==='K'?'K':e.fam)&&k.s===s){
     const x=net.name(e.a),y=net.name(f.b),x2=net.L[e.l].id+':'+x,y2=net.L[f.l].id+':'+y,h=(q,u,v)=>q.has(u)||q.has(v);
     if(h(k.a,x,x2)&&h(k.b,y,y2)||h(k.b,x,x2)&&h(k.a,y,y2))return k.v}
   return e.e[0]*f.d[0]+e.e[1]*f.d[1]>.05?0:1;
@@ -151,10 +164,23 @@ function run(net,A,B,o,mode,{pen=0,u=1,ban=null}={}){
   }
   return null;
 }
+/* 열차 한 번으로 묶인 구간이 운임표에 없으면(그렇게 다니는 열차가 없으면) 운임표에 있는 구간 둘이나 셋으로 나눈다 → 갈아타는 자리(p의 순서) */
+function cuts(net,p){
+  const{E}=net,D=net.dir,out=new Set();if(!D)return out;
+  for(let i=0;i<p.length;){const e=E[p[i]];let j=i+1;if(e.tr==='m'){i++;continue}
+    while(j<p.length&&p[j]!==E[p[j-1]].rv&&E[p[j]].a===E[p[j-1]].b&&!turn(net,E[p[j-1]],E[p[j]]))j++;
+    const a=e.a,b=E[p[j-1]].b;if(!p.slice(i,j).some(k=>E[k].pl)&&!D.has(e.tr,a,b)){
+      const mid=[];for(let k=i+1;k<j;k++)if(!E[p[k]].oa)mid.push([k,E[p[k]].a]);let best=[0];
+      for(const[k,s]of mid)if(D.has(e.tr,a,s)){if(D.has(e.tr,s,b)){const v=1e6+D.deg(e.tr,s);if(v>best[0])best=[v,k]}
+        else for(const[m,t]of mid)if(m>k&&D.has(e.tr,s,t)&&D.has(e.tr,t,b)){const v=Math.min(D.deg(e.tr,s),D.deg(e.tr,t));if(v>best[0])best=[v,k,m]}}
+      best.slice(1).forEach(k=>out.add(k))}
+    i=j}
+  return out;
+}
 function describe(net,p,o){
-  const{E,L,ST,N0}=net,legs=[],vi=p.vi==null?-1:p.vi;let km=0,sec=0,ride=0;
+  const{E,L,ST,N0}=net,cut=cuts(net,p),legs=[],vi=p.vi==null?-1:p.vi;let km=0,sec=0,ride=0;
   p.forEach((i,n)=>{const e=E[i],q=n?E[p[n-1]]:null;km+=e.km;ride+=e.sec;
-    const back=q&&p[n-1]===e.rv,ch=!q||q.b!==e.a||back||turn(net,q,e);
+    const back=q&&p[n-1]===e.rv,ch=!q||q.b!==e.a||back||turn(net,q,e)||cut.has(n);
     if(ch){const x=q?net.xt(q,e):null;if(x)sec+=x[0];legs.push({tr:e.tr,fam:e.fam,bf:e.bf,xp:e.xp==null?-1:e.xp,fw:e.loop?e.fw:-1,ls:[],a:e.a,st:[e.a],km:0,sec:0,pc:[],walk:!!q&&q.b!==e.a,xs:x?x[0]:0,xo:x?x[1]:0,via:!!q&&n-1===vi,es:[]})}
     const g=legs[legs.length-1];if(!ch&&n-1===vi)g.mid=q.b; // 타고 지나가는 경유역
     if(g.ls[g.ls.length-1]!==e.l)g.ls.push(e.l);g.km+=e.km;g.sec+=e.sec;g.b=e.b;g.es.push(e);
