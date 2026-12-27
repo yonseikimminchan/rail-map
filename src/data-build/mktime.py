@@ -84,7 +84,7 @@ for (tr,l),es in ed.items():
         a0,b0=GTX if l in G else TR if l in TRAM else GW if l in WIDE else (50,86) if l=='gwangju2' else MET
         out[l]={(a,b):a0+b0*km for a,b,km in es}; src[l]='e'
 # 4) 열차: 노선별 표정속도(km/h, 정차 포함)
-SPD={'n':{'KB':92,'HN':88,'JL':90,'JH':68,'JA':75,'GN':90,'YD':55,'TB':50,'JS':35,'CB':65,'GBK':55,'DGL':70,'DHL':75,'GJL':68,'MB':60,'SHL':90,'JBN':80,'GOE':36,'_':100},
+SPD={'n':{'KB':92,'HN':88,'JL':90,'JH':68,'JA':75,'GN':90,'YD':55,'TB':50,'JS':35,'CB':65,'GBK':55,'DGL':70,'DHL':75,'GJL':68,'MB':60,'SHL':90,'JBN':80,'GOE':36,'GYL':45,'_':100},
  'K':{'HG':185,'HS':185,'HH':205,'KB':120,'HN':115,'JL':115,'GJL':95,'DHL':95,'JA':120,'GN':155,'YD':70,'JBN':90,'GG':100,'GJ':40,'GC':105,'incheonktx':110,'icnktx':110,'honam2':185,'susaekgm':135,'_':150},
  'C':{'GJ':40,'GC':90,'_':90}}
 slow=[]   # 경부고속선 서울~광명은 기존선이라 느리다(약 15분)

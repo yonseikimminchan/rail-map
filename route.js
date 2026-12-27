@@ -22,6 +22,7 @@ const FORK=[
  ['K','경주',['영천'],['포항'],1],['K','경주',['영천'],['북울산'],0],['K','강릉',['진부'],['정동진'],0],['K','서원주',['원주'],['만종'],1],['K','삼랑진',['물금','구포'],['진영'],1],['K','삼랑진',['밀양'],['진영'],0],['N','삼랑진',['밀양'],['한림정'],0],
  /* 선로는 이어져도 그쪽으로 이어서 다니는 열차가 없는 곳 */
  ['N','조치원',['전의','부강'],['오송'],0],['N','광주송정',['장성','백양사'],['서광주'],0],['N','보성분기',['득량'],['신보성'],0],['N','보성분기',['보성'],['신보성'],1],['N','보성분기',['득량'],['보성'],0],
+ ['N','사상',['부전'],['화명','구포'],0],['N','사상',['부전'],['부산'],1],
  ['N','영천',['하양'],['북영천','군위','의성','아화'],0],['N','경주',['아화'],['서경주'],0],
  ['N','동대구',['하양','영천'],['대구'],1],['N','김천',['옥산'],['추풍령','구미'],1],
  ['N','영주',['예천'],['봉화','풍기','안동'],1],['N','익산',['군산'],['함열','김제','삼례'],1],['N','충주',['앙성온천','살미'],['주덕','삼탄'],1],
@@ -34,7 +35,7 @@ const KFAM={K:{no:['용산','영등포'],l:['HG','HS','HH','KB','HN','JL','GJL',
 const KCUT={'K DHL':['경주','포항'],'K KB':['대전','부산'],'Ks KB':['서울','대전'],'Ks HG':['대전','부산'],'Kh HG':['서울','대전조차장'],'Ke HG':['서울','용산'],'Ke DHL':['부전','경주']};
 /* 일반열차가 다니지 않는 노선과 서지 않는 역(무궁화호·ITX 운임표에 없음) */
 const NOGEN={l:new Set(['GN','JBN']),s:new Set(['서대구','상봉'])};
-const WALK=[['아산','천안아산']];            // 역 이름은 다르지만 이어진 곳
+const WALK=[['아산','천안아산'],['부전','부전',1]]; // 걸어서 이어지는 곳. 1이면 이름이 같은 두 역(1호선 부전역과 국철 부전역)이고 일반열차를 탈 때만 잇는다
 const ONEWAY6=['응암','역촌','불광','독바위','연신내','구산','응암']; // 6호선 응암 순환은 한 방향
 const XI=new Set(['개봉','역곡','부천','송내','부평','동암','주안','제물포','동인천']); // 경인선 급행과 일반이 같은 승강장을 쓰는 역
 const LA0=36.8*Math.PI/180;
@@ -102,9 +103,9 @@ function makeNet(d,tm){
       E.push({...base,a:b,b:a,pcs:r,si:r[0][0],f:r[0][1],t:r[r.length-1][2],fw:0,rv:n});
       for(const e of[n,n+1])(out[E[e].a]=out[E[e].a]||[]).push(e)})});
   for(const e of E)if(!e.bf)e.bf=e.fam;
-  const walk=new Map();for(const[a,b]of WALK){const x=byN[a]&&byN[a][0],y=byN[b]&&byN[b][0];if(x!=null&&y!=null){walk.set(x,y);walk.set(y,x)}}
+  const walk=new Map(),walkN=new Set();for(const[a,b,o]of WALK){const x=byN[a]&&byN[a][0],y=byN[b]&&byN[b][o||0];if(x!=null&&y!=null){walk.set(x,y);walk.set(y,x);if(o){walkN.add(x);walkN.add(y)}}}
   const forks=FORK.map(f=>({k:f[0],s:f[1],a:new Set(f[2]),b:new Set(f[3]),v:f[4]}));
-  const net={L,ST,SK,E,out,N0,walk,forks,name,id};
+  const net={L,ST,SK,E,out,N0,walk,walkN,forks,name,id};
   net.turn=(e,f)=>turn(net,e,f);
   times(net,tm&&tm.n===N0?tm:null);
   return net;
@@ -162,7 +163,7 @@ function run(net,A,B,o,mode,{pen=0,u=1,ban=null}={}){
     const at=V>=0&&!y&&e.b===V&&ok(e.ob);if(at)y=n;
     const go=(j,t)=>{const f=E[j],k=j+y;if(done[k])return;const v=c+(t?tc(e,f)+bd(f):0)+w(f)+(f.l!==e.l&&near?.03+(f.pl&&!e.pl?PB:0):0);if(v<best[k]-1e-9){best[k]=v;from[k]=q;h.push(v,k)}};
     for(const j of out[e.b]||[]){if(j===e.rv&&!at)continue;const f=E[j];if(!can(f))continue;const t=j===e.rv?1:turn(net,e,f);if(t&&(!(ok(e.ob)&&ok(f.oa))||ban&&ban.has(e.bf+'>'+f.bf)))continue;go(j,t)}
-    const g2=net.walk.get(e.b);if(g2!=null&&ok(e.ob))for(const j of out[g2]||[]){const f=E[j];if(can(f)&&ok(f.oa))go(j,1)}
+    const g2=net.walk.get(e.b);if(g2!=null&&ok(e.ob))for(const j of out[g2]||[]){const f=E[j];if(can(f)&&ok(f.oa)&&(!net.walkN.has(g2)||(e.tr==='n')!==(f.tr==='n')))go(j,1)}
   }
   return null;
 }

@@ -15,14 +15,14 @@ const LAT=y=>{const n=Math.PI-2*Math.PI*(y+OY)/K;return 180/Math.PI*Math.atan(.5
 let W=0,H=0,D=1, D1=null, BASE=null;
 const V={x:PX(127.0),y:PY(37.53),z:10.4};
 const vis={o:true,c:true,p:true,z:true}, off=new Set(), VER=2;
-let focus=null, sel=-1, zsel=-1, oldVer=0, mapMode='auto', dirty=true, view={t:'home'};
+let focus=null, sel=-1, zsel=-1, gsel=-1,  oldVer=0, mapMode='auto', dirty=true, view={t:'home'};
 const store={get(){try{return JSON.parse(localStorage.getItem('krrail1')||'{}')}catch{return{}}},set(){try{localStorage.setItem('krrail1',JSON.stringify({ver:VER,x:V.x,y:V.y,z:V.z,vis,off:[...off],mapMode}))}catch{}}};
 {const s=store.get(); oldVer=s.ver||0; if(s.vis){Object.assign(vis,s.vis);(s.off||[]).forEach(i=>off.add(i));mapMode=s.mapMode||'auto'; if(isFinite(s.z)){V.x=s.x;V.y=s.y;V.z=s.z}}}
 
 /* ── 색 ── */
 const PAL={
- light:{sea:'#c4d9e3',nb:'#e3e6e6',land:'#f6f5f1',water:'#c4d9e3',sgg:'#d9d8d2',prov:'#b3b4b0',ink:'#14202b',halo:'#f9f8f5',city:'#8d938f',con:'#7f8992',plan:'#98a1a8',dot:'#fff',lab:'#6b757d',nc:'#46525c',np:'#5f6b74',z:[['rgba(214,96,38,.17)','#c4561f','#9c3f10'],['rgba(20,140,118,.15)','#1f8f7a','#0d6b59'],['rgba(116,84,198,.14)','#7a5cc8','#5a3dab']]},
- dark:{sea:'#1c4853',nb:'#141f23',land:'#1a2a30',water:'#1c4853',sgg:'#2c444b',prov:'#53717a',ink:'#f2f7f7',halo:'#14232a',city:'#7f989e',con:'#a4b0b5',plan:'#87979d',dot:'#fff',lab:'#b4c1c5',nc:'#e2eaec',np:'#bccace',z:[['rgba(255,150,90,.2)','#f0925a','#ffc09a'],['rgba(70,205,175,.16)','#4cc3aa','#93e6d3'],['rgba(170,145,255,.18)','#a68cf0','#cdbdff']]}};
+ light:{sea:'#c4d9e3',nb:'#e3e6e6',land:'#f6f5f1',water:'#c4d9e3',sgg:'#d9d8d2',prov:'#b3b4b0',ink:'#14202b',halo:'#f9f8f5',city:'#8d938f',con:'#7f8992',plan:'#98a1a8',dot:'#fff',lab:'#6b757d',nc:'#46525c',np:'#5f6b74',gu:['rgba(255,190,30,.34)','#a86a00','#7a4c00'],z:[['rgba(214,96,38,.17)','#c4561f','#9c3f10'],['rgba(20,140,118,.15)','#1f8f7a','#0d6b59'],['rgba(116,84,198,.14)','#7a5cc8','#5a3dab']]},
+ dark:{sea:'#1c4853',nb:'#141f23',land:'#1a2a30',water:'#1c4853',sgg:'#2c444b',prov:'#53717a',ink:'#f2f7f7',halo:'#14232a',city:'#7f989e',con:'#a4b0b5',plan:'#87979d',dot:'#fff',lab:'#b4c1c5',nc:'#e2eaec',np:'#bccace',gu:['rgba(255,200,70,.3)','#ffcf5c','#ffdc8a'],z:[['rgba(255,150,90,.2)','#f0925a','#ffc09a'],['rgba(70,205,175,.16)','#4cc3aa','#93e6d3'],['rgba(170,145,255,.18)','#a68cf0','#cdbdff']]}};
 let C=PAL.light,dark=false;
 function theme(){
   const t=document.documentElement.dataset.theme;
@@ -35,7 +35,7 @@ const lum=c=>{const n=parseInt(c.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255
 const ton=c=>lum(c)>.66?'#14202b':'#fff';
 
 /* ── 데이터 불러오기 ── */
-const SIZE={'data/base.json':625000,'data/rail.json':878000,'data/zones.json':104000,'data/time.json':49000,'data/fare.json':115000};
+const SIZE={'data/base.json':823000,'data/rail.json':878000,'data/zones.json':104000,'data/time.json':49000,'data/fare.json':115000};
 let got=0; const total=Object.values(SIZE).reduce((a,b)=>a+b);
 async function load(u){
   const r=await fetch(u); if(!r.ok) throw Error(u+' '+r.status);
@@ -47,10 +47,15 @@ function toPath(path,r,close){for(let i=0;i<r.x.length;i++)i?path.lineTo(r.x[i],
 function bb(r){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<r.x.length;i++){a=Math.min(a,r.x[i]);b=Math.min(b,r.y[i]);c=Math.max(c,r.x[i]);d=Math.max(d,r.y[i])}return[a,b,c,d]}
 function prepBase(b){
   const polys=L=>L.map(p=>{const path=new Path2D();let box;p.forEach((r,i)=>{const u=unpackRing(r,b.q);if(!i)box=bb(u);toPath(path,u,true)});return{path,box}});
-  const lines=L=>L.map(l=>{const u=unpackRing(l,b.q),path=new Path2D();toPath(path,u,false);return{path,box:bb(u)}});
-  return{land:polys(b.land),nb:polys(b.nb),water:polys(b.water),prov:lines(b.prov),sgg:lines(b.sgg),
-    lab:b.lab.map(([n,lo,la,r])=>({n,x:PX(lo),y:PY(la),r:r*1000*M2(la)}))};
+  const lines=L=>L.map(l=>{const u=unpackRing(l,b.q),path=new Path2D();toPath(path,u,false);return{path,box:bb(u),u}});
+  const prov=lines(b.prov),sgg=lines(b.sgg),A=[...prov,...sgg,...lines(b.ext||[])];
+  return{land:polys(b.land),nb:polys(b.nb),water:polys(b.water),prov,sgg,
+    lab:b.lab.map(([n,lo,la,r],i)=>({i,n,x:PX(lo),y:PY(la),r:r*1000*M2(la),gu:b.gu&&b.gu[i],A,m:prov.length+sgg.length}))};
 }
+/* 시·군·구 면: 경계선 번호를 차례로 이어 만든다. 바다 쪽은 넉넉히 넓혀 두었으니 땅 모양으로 오려 칠한다 */
+function guOf(l){if(!l.path&&l.gu){l.path=new Path2D();l.ln=[];let a=1e9,b=1e9,c=-1e9,d=-1e9;
+    for(const ring of l.gu){let st=0;for(const v of ring){const r=v<0,i=r?-v-1:v,q=l.A[i],n=q.u.x.length;for(let j=0;j<n;j++){const m=r?n-1-j:j;st++?l.path.lineTo(q.u.x[m],q.u.y[m]):l.path.moveTo(q.u.x[m],q.u.y[m])}
+      if(i<l.m)l.ln.push(q.path);a=Math.min(a,q.box[0]);b=Math.min(b,q.box[1]);c=Math.max(c,q.box[2]);d=Math.max(d,q.box[3])}l.path.closePath()}l.box=[a,b,c,d]}return l}
 let L=[],ST=[],SK=[],SV=[],ORDER=[],NORD=[],ZN=[];
 const CH=40;
 /* 급행전철(1·9호선): 열차별 보기와 같은 방식으로 다룬다. s.t에 한 글자 부호를 더하고, 실제로 역을 건너뛰는 구간의 급행역은 xg로 표시 */
@@ -176,9 +181,11 @@ function draw(){
   g.setTransform(D*k,0,0,D*k,D*(cx-V.x*k),D*(cy-V.y*k));
   g.fillStyle=C.nb; for(const p of BASE.nb)if(on(p.box))g.fill(p.path);
   g.fillStyle=C.land; for(const p of BASE.land)if(on(p.box)&&(p.box[2]-p.box[0])*k>1.2)g.fill(p.path,'evenodd');
+  const G=gsel>=0?guOf(BASE.lab[gsel]):null;if(G&&on(G.box)){g.save();g.clip(G.path,'evenodd');g.fillStyle=C.gu[0];for(const p of BASE.land)if(on(p.box))g.fill(p.path,'evenodd');g.restore()}
   g.fillStyle=C.water; for(const p of BASE.water)if(on(p.box)&&Math.max(p.box[2]-p.box[0],p.box[3]-p.box[1])*k>5)g.fill(p.path,'evenodd');
   if(z>8.2){g.globalAlpha=lerp(z,8.2,0,9,1);g.strokeStyle=C.sgg;g.lineWidth=1/k;for(const p of BASE.sgg)if(on(p.box))g.stroke(p.path);g.globalAlpha=1}
   g.strokeStyle=C.prov;g.lineWidth=(z>9?1.4:.9)/k;for(const p of BASE.prov)if(on(p.box))g.stroke(p.path);
+  if(G&&on(G.box)){g.strokeStyle=C.gu[1];g.lineWidth=lerp(z,7,1.2,12,2.6)/k;g.save();g.clip(G.path,'evenodd');for(const p of BASE.land)if(on(p.box))g.stroke(p.path);g.restore();for(const p of G.ln)g.stroke(p)}
   if(vis.z&&z>8){const za=(focus?.35:1)*lerp(z,8,0,8.8,1);
     for(const q of ZN)if(zoneOn(q)&&on(q.box)&&(q.box[2]-q.box[0])*k>4){const c=C.z[q.k],hot=q.i===zsel;g.globalAlpha=hot?1:za;g.fillStyle=c[0];g.fill(q.path,'evenodd');if(hot)g.fill(q.path,'evenodd');g.strokeStyle=c[1];g.lineWidth=(hot?3:lerp(z,9,.8,12,1.5,15,2.2))/k;g.stroke(q.path)}
     g.globalAlpha=1}
@@ -293,12 +300,17 @@ function paintNames(it,fs){
 }
 /* 시·군·구 이름: 구역 가운데. 큰 역이나 선에 가리면 구역 안에서 조금 비켜 놓는다 */
 function sggNames(z,put,free){
-  if(z<8||focus)return;const fs=Math.round(lerp(z,8,10.5,10,12,12,13,14,14)*4)/4,f=`600 ${fs}px ${FONT}`;
+  if(z<8&&gsel<0||focus)return;const fs=Math.round(lerp(z,8,10.5,10,12,12,13,14,14)*4)/4,f=`600 ${fs}px ${FONT}`;
   g.font=f;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.fillStyle=C.city;g.strokeStyle=C.land;g.lineWidth=3;g.globalAlpha=lerp(z,8,0,8.4,1,14.6,1,15.4,0);
-  for(const l of BASE.lab){const r=l.r*k,ww=tw(l.n,f)/2;if(r<ww*.62)continue;const X=(l.x-V.x)*k+cx,Y=(l.y-V.y)*k+cy;if(X<-r||X>W+r||Y<-r||Y>H+r)continue;
+  if(gsel>=0){const l=BASE.lab[gsel],s2=Math.max(14,fs+2.5),f2=`800 ${s2}px ${FONT}`,X=(l.x-V.x)*k+cx,Y=(l.y-V.y)*k+cy,ww=tw(l.n,f2)/2,R1=Math.max(0,Math.min(l.r*k*.8,190));let ok=null; // 고른 구역은 이름을 늘 크게
+    for(const q of[0,.2,.4,.6,.8,1]){for(let j=0;j<(q?12:1);j++){const a=j*Math.PI/6,x=snap(X+Math.cos(a)*R1*q),y=snap(Y+Math.sin(a)*R1*q),b=[x-ww-3,y-s2*.7,x+ww+3,y+s2*.7,-9];if(free(b,-9,false)){ok=[x,y,b];break}}if(ok||!R1)break}
+    if(!ok)ok=[snap(X),snap(Y),[X-ww-3,Y-s2*.7,X+ww+3,Y+s2*.7,-9]];
+    if(ok[0]>-ww&&ok[0]<W+ww&&ok[1]>-20&&ok[1]<H+20){g.globalAlpha=1;g.font=f2;g.lineWidth=3.8;g.strokeStyle=C.halo;g.fillStyle=C.gu[2];g.strokeText(l.n,ok[0],ok[1]);g.fillText(l.n,ok[0],ok[1]);put(ok[2]);hitsG.push([gsel,ok[2]])}
+    g.font=f;g.lineWidth=3;g.fillStyle=C.city;g.strokeStyle=C.land;g.globalAlpha=lerp(z,8,0,8.4,1,14.6,1,15.4,0)}
+  for(const l of BASE.lab){if(l.i===gsel)continue;const r=l.r*k,ww=tw(l.n,f)/2;if(z<8||r<ww*.62)continue;const X=(l.x-V.x)*k+cx,Y=(l.y-V.y)*k+cy;if(X<-r||X>W+r||Y<-r||Y>H+r)continue;
     const R1=Math.max(0,Math.min(r-ww*.5,r*.62,150));let ok=null;
     for(const q of[0,.25,.5,.75,1]){for(let j=0;j<(q?12:1);j++){const a=j*Math.PI/6,x=snap(X+Math.cos(a)*R1*q),y=snap(Y+Math.sin(a)*R1*q),b=[x-ww-3,y-fs*.7,x+ww+3,y+fs*.7,-9];if(free(b,-9,false)){ok=[x,y,b];break}}if(ok||!R1)break}
-    if(!ok)continue;put(ok[2]);g.strokeText(l.n,ok[0],ok[1]);g.fillText(l.n,ok[0],ok[1])}
+    if(!ok)continue;put(ok[2]);hitsG.push([l.i,ok[2]]);g.strokeText(l.n,ok[0],ok[1]);g.fillText(l.n,ok[0],ok[1])}
   g.globalAlpha=1;g.textAlign='start';
 }
 function zoneNames(z,put,free){
@@ -313,11 +325,11 @@ function zoneNames(z,put,free){
       g.font=f;g.strokeText(q.n,X+dx,y1);g.fillText(q.n,X+dx,y1);if(two){g.font=f2;g.strokeText(t2,X+dx,y1+fs*1.16);g.fillText(t2,X+dx,y1+fs*1.16)}g.textAlign='start';hitsZ.push([q.i,b]);break}
   }
 }
-let hitsL=[],hitsZ=[];
+let hitsL=[],hitsZ=[],hitsG=[];
 function drawStations(z,lv){
   const boxes=new Map(),cell=70, put=b=>{for(let i=b[0]/cell|0;i<=(b[2]/cell|0);i++)for(let j=b[1]/cell|0;j<=(b[3]/cell|0);j++){const q=i*4096+j;(boxes.get(q)||boxes.set(q,[]).get(q)).push(b)}},
    free=(b,own,hard)=>{for(let i=b[0]/cell|0;i<=(b[2]/cell|0);i++)for(let j=b[1]/cell|0;j<=(b[3]/cell|0);j++)for(const o of boxes.get(i*4096+j)||[])if(o[4]!==own&&b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]&&!(hard&&o[5]))return false;return true};
-  hits=[];hitsL=[];hitsZ=[]; const r0=Math.max(1.8,w*.62), list=[];
+  hits=[];hitsL=[];hitsZ=[];hitsG=[]; const r0=Math.max(1.8,w*.62), list=[];
   const code=focus?.t==='svc'?SV[focus.i].id:'', rt=focus?.t==='route'?RT:null;
   for(const s of ORDER){
     const ro=rt&&rt.on.has(s.i), rk=ro&&rt.key.has(s.i);
@@ -439,6 +451,7 @@ function tap(x,y){
     let bl=null;k=2**(V.z-12);cx=W/2;cy=H/2;for(const p of RT.pc){const s=SK[p.si],{ix,runs}=trace(s,V.z<9?2:1);for(const[a,b]of runs)for(let j=a+1;j<=b;j++){const i=ix[j-1],h=ix[j];if(h<=p.f||i>=p.t)continue;const ax=SX(s.x[i],s.ox[i]),ay=SY(s.y[i],s.oy[i]),vx=SX(s.x[h],s.ox[h])-ax,vy=SY(s.y[h],s.oy[h])-ay,t=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1))),d=Math.hypot(ax+t*vx-x,ay+t*vy-y);if(d<16&&(!bl||d<bl[0]))bl=[d,p.j]}}
     if(bl)openFare({leg:bl[1]});else if(best)openStation(best[1],false);return}
   if(best&&best[0]>7)for(const[i,p,f]of hitsL)if(p.some(u=>Math.abs(u[0]-x)<f*.7&&Math.abs(u[1]-y)<f*.7)){openLine(i,false);return}
+  if(!best||best[0]>7){const h=hitsG.find(([,b])=>x>b[0]-6&&x<b[2]+6&&y>b[1]-10&&y<b[3]+10);if(h){openGu(h[0]);return}}
   if(best){openStation(best[1],false);return}
   for(const[i,p,f]of hitsL)if(p.some(u=>Math.abs(u[0]-x)<f*.8&&Math.abs(u[1]-y)<f*.8)){openLine(i,false);return}
   for(const[i,b]of hitsZ)if(x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]){openZone(i,false);return}
@@ -447,8 +460,10 @@ function tap(x,y){
   for(const l of L){if(!lineOn(l.i)||(l.s==='p'&&pa(l,V.z)<.3))continue;for(const s of l.sk){const{ix,runs}=trace(s,lv);for(const[a,b]of runs)for(let j=a+1;j<=b;j++){const i=ix[j-1],h=ix[j],ax=SX(s.x[i],s.ox[i]),ay=SY(s.y[i],s.oy[i]),bx=SX(s.x[h],s.ox[h]),by=SY(s.y[h],s.oy[h]),vx=bx-ax,vy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1))),d=Math.hypot(ax+t*vx-x,ay+t*vy-y);if(d<13&&(!bl||d<bl[0]))bl=[d,l.i]}}}
   if(bl){openLine(bl[1],false);return}
   if(V.z>8.8){const wx=V.x+(x-W/2)/k,wy=V.y+(y-H/2)/k;let bz=null;for(const q of ZN)if(zoneOn(q)&&inZone(q,wx,wy)&&(!bz||q.a<bz.a))bz=q;if(bz&&bz.i!==zsel){openZone(bz.i,false);return}}
-  if(focus||sel>=0||zsel>=0)clear();
+  if(focus||sel>=0||zsel>=0||gsel>=0)clear();
 }
+/* 시·군·구 이름을 누르면 그 구역을 칠한다. 다시 누르거나 빈 곳을 누르면 풀린다 */
+function openGu(i){const on=gsel!==i;clear();if(on){gsel=i;selBar()}}
 
 /* ── 패널 ── */
 const SN={o:'운행 중',c:'공사 중',p:'계획'};
@@ -512,7 +527,7 @@ function openZone(i,go=true){
    ${a.length?`<h3 class="seg">지구 안의 역</h3><div class="res z">${a.map(row).join('')}</div>`:''}${b.length?`<h3 class="seg">경계에서 1km 안의 역</h3><div class="res z">${b.slice(0,14).map(row).join('')}</div>`:''}${near.length?'':'<p class="sub">1km 안에 표시된 역이 없습니다.</p>'}</div>`;
   body.scrollTop=0;sheet(!wide()&&!go);if(go){sheet(false);fit(q0.box,14.2)}dirty=true;store.set();
 }
-function selBar(){const b=$('#sel');b.classList.toggle('on',!!focus);if(focus)b.firstElementChild.textContent=focus.t==='route'?[R.a,R.vo?R.v:-1,R.b].filter(i=>i>=0).map(i=>ST[i].n).join(' → '):focus.t==='svc'?SV[focus.i].n+' 운행 구간':L[focus.i].t2}
+function selBar(){const b=$('#sel');b.classList.toggle('on',!!focus||gsel>=0);if(!focus&&gsel>=0)b.firstElementChild.textContent=BASE.lab[gsel].n;if(focus)b.firstElementChild.textContent=focus.t==='route'?[R.a,R.vo?R.v:-1,R.b].filter(i=>i>=0).map(i=>ST[i].n).join(' → '):focus.t==='svc'?SV[focus.i].n+' 운행 구간':L[focus.i].t2}
 function openLine(i,go=true){
   const l=L[i];focus={t:'line',i};sel=-1;zsel=-1;off.delete(l.id);vis[l.s]=true;view={t:'line',i};q.value='';$('#qx').hidden=true;
   const XL=SV.filter(v=>v.x&&v.l===i),n=new Set(l.st.flat().map(s=>s[0])).size,c=l.s==='o'?l.c:'var(--grey)';
@@ -565,7 +580,7 @@ function openStation(i,go=true){
 }
 function svc(i){zsel=-1;focus=focus?.t==='svc'&&focus.i===i&&view.t==='home'?null:{t:'svc',i};sel=-1;selBar();home();dirty=true;if(focus){for(const l of L)if(l.t!=='plan'&&l.s==='o')off.delete(l.id);vis.o=true;sheet(false);
   let b=[1e9,1e9,-1e9,-1e9];for(const[a,f,t]of SV[i].r){const s=SK[a];for(let j=f;j<=t;j++){b[0]=Math.min(b[0],s.x[j]);b[1]=Math.min(b[1],s.y[j]);b[2]=Math.max(b[2],s.x[j]);b[3]=Math.max(b[3],s.y[j])}}fit(b);home()}}
-function clear(){focus=null;RT=null;sel=-1;zsel=-1;selBar();home();dirty=true}
+function clear(){focus=null;RT=null;sel=-1;zsel=-1;gsel=-1;selBar();home();dirty=true}
 function sheet(o){panel.classList.toggle('open',o);$('#grab').setAttribute('aria-expanded',o);$('#grab').setAttribute('aria-label',o?'목록 접기':'목록 펼치기')}
 $('#sel button').onclick=clear;$('#sel span').onclick=()=>{if(focus?.t==='route')openRoute()};$('#rt').onclick=()=>openRoute();
 body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.hex){copyHex(b);return}
@@ -584,7 +599,7 @@ body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
   if(d.from){openRoute(+d.from,null);return}
   if(d.to){openRoute(null,+d.to);return}
   if(d.via){openRoute(null,null,+d.via);return}
-  if('home'in d){focus=null;RT=null;sel=-1;zsel=-1;selBar();home();dirty=true;body.scrollTop=0}
+  if('home'in d){focus=null;RT=null;sel=-1;zsel=-1;gsel=-1;selBar();home();dirty=true;body.scrollTop=0}
   else if(d.line)openLine(+d.line);else if(d.st)openStation(+d.st);else if(d.xp)openX(+d.xp);else if(d.svc)svc(+d.svc);
   else if(d.reg){const r=REG[d.reg];sheet(false);fit(box(r[1],r[2],r[3],r[4]),13)}
   else if(d.zone)openZone(+d.zone);else if(d.place)openPlace(+d.place);
@@ -737,5 +752,5 @@ Promise.all(Object.keys(SIZE).map(load)).then(([b,r,zz,tm,fr])=>{
   if(!('z'in store.get()))fit(box(126.62,37.28,127.22,37.72),12);
   requestAnimationFrame(loop);
 }).catch(e=>{$('#lmsg').textContent='지도 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.';console.error(e)});
-window.__map={fly,PX,PY,peek,wide,calm,clamp,busy:()=>ptr.size>0||performance.now()-lastMv<60,openPlace,get hits(){return hits},isl:()=>{const b=hitsP.find(q=>!q[0]);return b&&[(b[1][0]+b[1][2])/2,b[1][3]-8]},V,get st(){return ST},get lines(){return L},get zones(){return ZN},get names(){return NC.it},openZone,off,vis,home,openStation,openLine,svc,clear,zoomAt,redraw(){dirty=true},draw,route:R,openRoute,calcRoute,showRoute};
+window.__map={openGu,get gu(){return hitsG},get base(){return BASE},fly,PX,PY,peek,wide,calm,clamp,busy:()=>ptr.size>0||performance.now()-lastMv<60,openPlace,get hits(){return hits},isl:()=>{const b=hitsP.find(q=>!q[0]);return b&&[(b[1][0]+b[1][2])/2,b[1][3]-8]},V,get st(){return ST},get lines(){return L},get zones(){return ZN},get names(){return NC.it},openZone,off,vis,home,openStation,openLine,svc,clear,zoomAt,redraw(){dirty=true},draw,route:R,openRoute,calcRoute,showRoute};
 }

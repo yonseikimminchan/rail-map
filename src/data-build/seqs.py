@@ -88,6 +88,7 @@ RAIL = {
 'DGL':('대구선','일반선',['korail-daegu-line'],[S('동대구 하양 영천')]),
 'DHL':('동해선','일반선',['korail-donghae-line'],[S('부전 센텀 신해운대 기장 남창 태화강 북울산 경주 서경주 안강 포항 월포 장사 강구 영덕 영해 고래불 후포 평해 기성 매화 울진 죽변 흥부 옥원 임원 근덕 삼척 동해')]),
 'GJL':('경전선','일반선',['korail-gyeongjeon-line'],[S('삼랑진 한림정 진영 진례 창원중앙 창원 마산 중리 함안 군북 반성 진주 완사 북천 횡천 하동 진상 광양 순천 벌교 조성 예당 득량 보성 명봉 이양 능주 화순 효천 서광주 광주송정')]),
+'GYL':('가야선·부전선','일반선',['korail-gaya-line','korail-bujeon-line','korail-gyeongbu','korail-donghae-line'],[S('부전 사상')]),
 'MB':('목포보성선','일반선',['kr-mokpo-boseong-line'],[S('보성 장동 장흥 강진 해남 영암 임성리')]),
 'SHL':('서해선(일반)','일반선',['korail-seohae-line'],[S('서화성 화성시청 향남 안중 인주 합덕 홍성')]),
 'JBN':('중부내륙선','일반선',['korail-jungbunaeryuk-line'],[S('부발 가남 감곡장호원 앙성온천 충주 살미 수안보온천 연풍 문경')]),
