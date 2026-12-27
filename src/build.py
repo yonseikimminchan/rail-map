@@ -29,7 +29,7 @@ R('</head>','''<link rel="manifest" href="app.webmanifest">
 R('  <div id="body"></div>','  <div id="appbar" role="status" hidden></div>\n  <div id="body"></div>')
 R('<script src="route.js"></script>','<script>window.RAIL_V="@V@"</script>\n<script src="route.js"></script>'); R('<script src="app.js"></script>','<script src="web.js"></script>\n<script src="app.js"></script>\n<script src="loc.js"></script>')
 assert 'claude' not in w.lower(),re.findall(r'.{30}claude.{30}',w,re.I)
-files=['app.js','route.js','web.js','loc.js','app.webmanifest']+sorted('data/'+f for f in os.listdir(os.path.join(ROOT,'data')))+sorted('icons/'+f for f in os.listdir(os.path.join(ROOT,'icons')))
+files=['app.js','route.js','fare.js','web.js','loc.js','app.webmanifest']+sorted('data/'+f for f in os.listdir(os.path.join(ROOT,'data')))+sorted('icons/'+f for f in os.listdir(os.path.join(ROOT,'icons')))
 h=lambda b:hashlib.sha256(b).hexdigest()[:16]; F={}
 for f in files: b=open(os.path.join(ROOT,f),'rb').read(); F[f]=[h(b),len(b)]
 v=h(json.dumps([F,h(w.encode())]).encode())[:10]; w=w.replace('@V@',v); wr(w,ROOT,'index.html'); b=w.encode(); F={'index.html':[h(b),len(b)],**F}
@@ -41,5 +41,5 @@ else:
     print('판',v,stamp,'파일',len(F),f'{sum(x[1] for x in F.values())/1048576:.2f}MB','바뀐 파일',[f for f in F if old.get('f',{}).get(f,[0])[0]!=F[f][0]])
 if A.artifact:
     os.makedirs(os.path.join(A.artifact,'data'),exist_ok=True); shutil.copy(os.path.join(SRC,'page.html'),os.path.join(A.artifact,'index.html'))
-    for f in ['app.js','route.js']+[f for f in files if f.startswith('data/')]: shutil.copy(os.path.join(ROOT,f),os.path.join(A.artifact,f))
+    for f in ['app.js','route.js','fare.js']+[f for f in files if f.startswith('data/')]: shutil.copy(os.path.join(ROOT,f),os.path.join(A.artifact,f))
     print('아티팩트 파일 →',A.artifact)

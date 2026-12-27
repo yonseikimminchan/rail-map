@@ -15,6 +15,7 @@
 | 길찾기 계산(화면과 무관) | `route.js` |
 | 화면 틀과 모양 | `src/page.html` |
 | 오프라인·업데이트·설치 안내(웹앱 전용) | `web.js`, `src/web.css`, `sw.js` |
+| 요금 계산과 요금 체계표 | `fare.js`, `data/fare.json`(`src/data-build/mkfare.py`가 만든다) |
 | 내 위치 표시(웹앱 전용) | `loc.js` |
 | 노선·역 | `data/rail.json` |
 | 역간·환승 시간, 급행 | `data/time.json` |

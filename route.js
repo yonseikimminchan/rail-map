@@ -160,7 +160,7 @@ function describe(net,p,o){
     if(g.ls[g.ls.length-1]!==e.l)g.ls.push(e.l);g.km+=e.km;g.sec+=e.sec;g.b=e.b;g.es.push(e);
     if(e.b<N0)g.st.push(e.b);for(const[si,f,t]of e.pcs||[[e.si,e.f,e.t]]){const z=g.pc[g.pc.length-1];if(z&&z[0]===si&&z[2]===f)z[2]=t;else g.pc.push([si,f,t])}});
   sec+=ride;const mx=o.plan?3:0;let n=0;
-  for(const g of legs){g.ls=[...new Set(g.ls)];g.fu=[...new Set(g.es.filter(e=>L[e.l].s!=='o').map(e=>e.l))];delete g.es;
+  for(const g of legs){g.ls=[...new Set(g.ls)];g.fu=[...new Set(g.es.filter(e=>L[e.l].s!=='o').map(e=>e.l))];g.ed=g.es.map(e=>[e.l,e.a,e.b,e.km]);delete g.es;
     const l=g.ls,ends=(s,j)=>j===0||j===g.st.length-1||s===g.mid;g.st=g.st.filter((s,j)=>ends(s,j)||g.tr!=='m'||ST[s].m.some(m=>l.includes(m[0])&&(m[5]&3)<=mx));n+=g.st.length-1}
   for(const g of legs)if(g.tr==='K')g.st=g.st.filter((s,j)=>j===0||j===g.st.length-1||s===g.mid||ST[s].t.includes('K')||g.fu.length);
   return{km,sec,tf:legs.length-1,n:legs.every(g=>g.tr==='m')?n:0,legs,fu:[...new Set(legs.flatMap(g=>g.fu))],key:p.join(),
