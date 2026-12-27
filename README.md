@@ -23,6 +23,8 @@
 | 아이콘 | `src/icons.py` |
 
 `index.html`, `app.webmanifest`, `files.json`은 자동으로 만들어지므로 직접 고치지 않습니다. `data/time.json`은 `data/rail.json`의 역 순서와 이어져 있어, 역을 더하거나 빼면 함께 새로 만들어야 합니다.
+공공데이터포털 연결은 `src/timetable/`(지금은 연결 시험 `check.py`)과 `.github/workflows/timetable.yml`에 있습니다. 인증키는 저장소 비밀값 `DATA_GO_KR_KEY`에만 두고, 코드·이슈·대화에 적지 않습니다.
+
 `src/data-build/`는 자료를 만들 때 쓴 스크립트 기록입니다. 원본 공공데이터가 따로 있어야 돌아갑니다.
 
 ## 새 판 내기

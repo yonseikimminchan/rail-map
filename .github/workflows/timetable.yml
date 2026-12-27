@@ -1,0 +1,27 @@
+# 공공데이터포털 시각표 연결. 지금은 연결 시험만 한다.
+# 손으로 돌리거나(workflow_dispatch) src/timetable/run.txt가 바뀌면 돈다. 정해진 시각에 저절로 돌지는 않는다.
+name: 시각표 연결 시험
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [src/timetable/run.txt]
+permissions:
+  contents: write
+concurrency: timetable
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 연결 시험
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python3 src/timetable/check.py
+      - name: 결과 남기기
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/timetable/check.json
+          git diff --cached --quiet || { git commit -m "시각표 연결 시험 결과"; git pull --rebase -q origin main; git push; }
