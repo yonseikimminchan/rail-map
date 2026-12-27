@@ -1,0 +1,15 @@
+/* 웹앱에서만 쓰는 모양: 알림 줄, 앱 안내, 노치와 홈 막대 여백 */
+#appbar{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:14px;line-height:1.4;flex:none}
+#appbar p{margin:8px 0;flex:1}
+#appbar button{flex:none;min-width:44px;min-height:44px;padding:0 10px;font-weight:700;color:var(--acc);text-align:center}
+#appbar button:last-child{color:var(--sub);font-size:20px;font-weight:400;padding:0}
+#appst p{margin:0;font-size:14px;color:var(--sub)}
+#appst ol{margin:12px 0 0;padding-inline-start:20px;font-size:14.5px;line-height:1.7}
+#appst .ck{min-height:44px;color:var(--acc);font-weight:700;font-size:14.5px}
+@media(max-width:759px){
+ #panel:not(.open) #appbar{visibility:hidden}
+ #body{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+ #ctl{inset:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) auto auto}
+ #sel{inset:calc(12px + env(safe-area-inset-top,0px)) auto auto calc(12px + env(safe-area-inset-left,0px))}
+}
+@media(min-width:760px){#panel{margin-inline-start:env(safe-area-inset-left,0px)}}

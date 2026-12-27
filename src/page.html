@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>전국 철도 노선 지도</title>
+<meta name="claude:search" content="대한민국 철도 노선도를 실제 역 위치 위에 그린 확대·축소 지도. 수도권 전철과 부산·울산·대구·대전·광주 도시철도, KTX·ITX 국가철도를 노선 색으로 보여 준다. 공사 중이거나 계획된 노선(GTX, 신안산선, 제5차 국가철도망 구축계획안)은 회색 선에 노선명과 구간을 적었다. 노선마다 대표 노선색 헥사코드를 볼 수 있다. 2기·3기 신도시와 공공주택지구 경계도 볼 수 있다. 역·노선·지구 검색, 묶음별 켜고 끄기, 열차 등급별 강조, 환승 정보. 두 역 사이 길찾기로 환승이 적은 경로와 거리가 짧은 경로를 보여 주고, 공사·계획 노선까지 넣어 비교할 수 있다. 지하철 노선도, 전철 지도, 철도 지도.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+/* 지도가 주인공인 도구 화면. 바탕은 물·땅 두 색, 강조는 노선 공식 색만 쓴다. */
+:root{color-scheme:light;--panel:#fff;--ink:#14202b;--sub:#5a6773;--line:#e1e6ea;--soft:#f1f4f6;--acc:#0b57c2;--accink:#fff;--shadow:0 2px 14px rgba(20,32,43,.18);--grey:#8a939b}
+:root.dk{color-scheme:dark;--panel:#152229;--ink:#eef4f5;--sub:#a3b3b9;--line:#2a3b43;--soft:#1f2f37;--acc:#7db4ff;--accink:#0b1a22;--shadow:0 2px 16px rgba(0,0,0,.5);--grey:#97a4aa}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#c4d9e3;color:var(--ink);font:15px/1.5 "Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:start}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+#map.drag{cursor:grabbing}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:var(--panel);z-index:9;padding:24px}
+#load h1{font-size:30px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.02em}
+#load p{margin:0;color:var(--sub)}
+#bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;width:min(280px,70vw);margin:6px auto 0}
+#bar i{display:block;height:100%;width:0;background:var(--acc)}
+</style>
+<canvas id="map" aria-label="대한민국 철도 노선 지도. 끌어서 이동하고 두 손가락이나 휠로 확대합니다." role="application" tabindex="0"></canvas>
+
+<style>
+#panel{position:fixed;z-index:3;background:var(--panel);box-shadow:var(--shadow);display:flex;flex-direction:column;inset:12px auto 12px 12px;width:348px;border-radius:16px;overflow:hidden}
+#panel header{padding:12px 14px 10px;display:grid;gap:10px;border-bottom:1px solid var(--line);flex:none}
+.ttl{display:flex;align-items:center;gap:8px}
+.ttl h1{font-size:17px;margin:0;font-weight:800;letter-spacing:-.02em;flex:1;line-height:1.2}
+.hd{display:flex;gap:8px}
+#rt{flex:none;height:44px;padding:0 14px;border-radius:12px;background:var(--acc);color:var(--accink);font-weight:700;font-size:15px}
+.srch{position:relative;display:flex;flex:1}
+.srch input{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:0 44px 0 14px;font-size:16px}
+.srch button{position:absolute;inset-inline-end:0;width:44px;height:44px;display:grid;place-content:center;color:var(--sub);font-size:20px}
+#body{overflow-y:auto;flex:1;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:20px}
+#grab{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chip svg{flex:none}
+section{padding:14px 14px 4px}
+section>h2{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 8px}
+.gl{font-size:13px;font-weight:700;color:var(--sub);margin:18px 14px 8px}
+.grp{border-top:1px solid var(--line)}
+.gh{display:flex;align-items:center;min-height:58px}
+.gt{flex:1;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;min-height:58px;padding:6px 0 6px 16px}
+.gt::before{content:"";width:8px;height:8px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s;grid-row:1/3}
+.gt[aria-expanded=true]::before{transform:rotate(45deg)}
+.gt b{font-weight:700;font-size:16px;line-height:1.3}
+.gt small{grid-column:2;color:var(--sub);font-size:13px;line-height:1.35}
+.sh{display:flex;align-items:center;min-height:44px;padding-inline-start:16px;background:var(--soft);font-weight:700;font-size:13.5px;color:var(--sub)}
+.sh span{flex:1}.sh small{font-weight:500;margin-inline-start:6px;font-size:13px}
+.sh .tg{height:44px}
+.zs{width:22px;height:16px;border-radius:4px;background:var(--f);border:1.6px solid var(--s);flex:none}
+.res.z{margin:4px -14px 0}.res em{font-style:normal;color:var(--sub);font-size:13px}
+.ln{display:flex;align-items:center;min-height:48px;padding-inline-start:14px}
+.ln:hover{background:var(--soft)}
+.ln>button.go{flex:1;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:6px 0;min-height:48px}
+.ln b{font-weight:600;font-size:15px;line-height:1.3;display:block}
+.ln span.s{font-size:13px;color:var(--sub);display:block;line-height:1.35}
+.sw{width:22px;height:8px;border-radius:4px;background:var(--c)}
+.sw.c{background:var(--grey)}
+.sw.p{background:repeating-linear-gradient(90deg,var(--grey) 0 6px,transparent 6px 9px);border-radius:0}
+.tg{width:56px;height:48px;display:grid;place-content:center;flex:none}
+.tg i{display:block;width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;transition:background .15s}
+.tg i::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;inset:2px auto auto 2px;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tg[aria-checked=true] i{background:var(--acc)}
+.tg[aria-checked=mixed] i{background:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.tg[aria-checked=mixed] i::after{transform:translateX(8px)}
+.tg[aria-checked=true] i::after{transform:translateX(16px)}
+.bdg{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:12px;background:var(--c);color:var(--t,#fff);font-size:13px;font-weight:700;white-space:nowrap}
+.bdg.g{background:none;color:var(--sub);border:1.5px dashed var(--grey);font-weight:600}
+.bdg.g.c{border-style:solid}
+.det{padding:14px}
+.det h2{font-size:24px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.02em}
+.det .back{min-height:40px;color:var(--acc);font-weight:600;margin-bottom:4px}
+.det p{margin:8px 0 0}
+.det .sub{color:var(--sub);font-size:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 0;font-size:14px}
+.kv dt{color:var(--sub)}.kv dt.top{padding-top:8px}.kv dd{margin:0;font-weight:600}.kv dd small{display:block;margin-top:3px;font-size:13px;font-weight:400;line-height:1.45;color:var(--sub)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.ln b code{margin-inline-start:7px;font-size:12px;font-weight:500;color:var(--sub);letter-spacing:.01em}
+.chip code{font-size:11.5px;font-weight:500;opacity:.72}
+.hex{display:inline-flex;align-items:center;gap:8px;min-height:34px;margin:1px 0 0;padding:0 10px 0 6px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.hex i{width:30px;height:20px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(128,140,150,.45)}
+.hex code{font-size:14px;font-weight:600;user-select:text;-webkit-user-select:text}
+.hex span{font-size:12.5px;font-weight:600;color:var(--acc)}
+.stl{list-style:none;margin:14px 0 0;padding:0}
+.stl li{position:relative}
+.stl li>button{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:5px 0 5px 28px;flex-wrap:wrap;font-weight:600}
+.stl li::before{content:"";position:absolute;inset:0 auto 0 8px;width:6px;background:var(--c)}
+.stl li:first-child::before{top:50%}.stl li:last-child::before{bottom:50%}.stl li:only-child::before{display:none}
+.stl li::after{content:"";position:absolute;inset-inline-start:4px;top:50%;margin-top:-7px;width:14px;height:14px;border-radius:50%;background:var(--panel);border:3px solid var(--c)}
+.stl li.f::after{border-color:var(--grey)}
+.stl li.x::after{border-color:var(--ink)}
+.stl em{font-style:normal;color:var(--sub);font-size:13px;font-weight:500}
+.stl .bdg{min-height:19px;padding:0 6px;font-size:11.5px;border-radius:9px}
+.stl h3{margin:0}
+.seg{font-size:13px;color:var(--sub);margin:18px 0 0;font-weight:700}
+.ft{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.ft button,.cta{min-height:44px;border-radius:12px;background:var(--soft);font-weight:700;font-size:15px;text-align:center;color:var(--acc)}
+.cta{background:var(--acc);color:var(--accink);width:100%;margin-top:12px;padding:0 12px}
+.none{margin-top:18px}.none p{margin:0;font-weight:600}
+.od{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.od>div:first-child{flex:1;min-width:0}.od label{display:flex;align-items:center;padding-inline-start:14px}.od label+label{border-top:1px solid var(--line)}
+.od label span{font-size:13.5px;font-weight:700;color:var(--sub);width:40px;flex:none}
+.od input{flex:1;height:46px;border:0;background:none;font-size:16px;font-weight:600;outline-offset:-2px;border-radius:8px;padding:0 8px}
+.od input::placeholder{font-weight:400;color:var(--sub)}
+.od input{min-width:0;width:100%}
+.oa{width:84px;flex:none;align-self:stretch;display:grid;border-inline-start:1px solid var(--line)}
+.oa button{min-height:44px;display:grid;place-content:center;color:var(--sub)}.oa .av{color:var(--acc);font-weight:700;font-size:13px;border-top:1px solid var(--line)}
+.od .vx{width:44px;height:46px;flex:none;display:grid;place-content:center;font-size:20px;color:var(--sub)}
+.det .ask{margin-top:12px;color:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:2fr 3fr;margin-top:12px;border-radius:12px;background:var(--soft);padding:3px}
+.two button{min-height:42px;border-radius:10px;text-align:center;font-weight:600;font-size:14px;color:var(--sub);padding:0 4px}
+.two button[aria-checked=true]{background:var(--panel);color:var(--ink);font-weight:700;box-shadow:0 1px 4px rgba(20,32,43,.22)}
+.dk .two button[aria-checked=true]{background:var(--ink);color:var(--panel)}
+.only{display:flex;align-items:center;width:100%;min-height:46px;margin-top:4px;font-size:14px;font-weight:600}
+.only span{flex:1}.only small{font-size:13px;font-weight:400;color:var(--sub);margin-inline-start:8px}
+.only i{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;transition:background .15s;flex:none}
+.only i::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;inset:2px auto auto 2px;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tr2{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.tr2 .only{gap:6px}
+.xb{position:relative}.xh{margin:8px 0 0;font-size:13px}
+.stl .xe{color:var(--acc);font-weight:700}
+.only[aria-checked=true] i{background:var(--acc)}.only[aria-checked=true] i::after{transform:translateX(16px)}
+.rcs{display:grid;gap:8px;margin-top:8px}.rcs .seg{margin:10px 0 0}
+.rc{border:1.5px solid var(--line);border-radius:14px}
+.rc.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.rc>button{position:relative;display:grid;gap:3px;width:100%;padding:10px 36px 10px 12px;border-radius:13px}
+.rc .cv{position:absolute;inset:14px 11px auto auto;color:var(--sub)}.det .cnt{margin:10px 0 0}
+.rc small{font-size:13px;font-weight:700;color:var(--acc)}
+.rc .tm{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.rc .tm b{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+.rc .tm span,.rc .cg{font-size:13px;color:var(--sub)}
+.rc .ch{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:2px}.rc .ch i{font-style:normal;color:var(--sub);font-weight:700;line-height:1}.rc .ch .bdg{min-height:21px;padding:0 7px;font-size:12px;border-radius:10px}
+.rc em{font-style:normal;font-size:13px;font-weight:700;color:var(--acc)}
+.rc .rs,.rc .gain{margin-inline:12px}.rc .rs{margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}.det .rc .gain{margin-top:2px}
+.rs .bs strong{font-size:14px;align-self:center}
+.det .gain{margin-top:10px;font-size:14px;font-weight:600;line-height:1.5}.det .gain.no{color:var(--sub);font-weight:500}
+.rs{list-style:none;margin:16px 0 0;padding:0}
+.rs li{position:relative;padding:0 0 14px 28px}
+.rs li::before{content:"";position:absolute;inset:14px auto -14px 8px;width:6px;background:var(--c)}
+.rs li.fu::before{background:repeating-linear-gradient(180deg,var(--grey) 0 8px,transparent 8px 12px)}
+.rs li.wk::before{background:none;border-inline-start:3px dotted var(--grey);inset-inline-start:10px}
+.rs li.fin::before{display:none}.rs li.fin{padding-bottom:4px}
+.rs li::after{content:"";position:absolute;inset:7px auto auto 4px;width:14px;height:14px;border-radius:50%;background:var(--panel);border:3px solid var(--ink)}
+.rs li>button{display:flex;align-items:baseline;gap:8px;min-height:30px}.rs li>button b{font-size:16px;font-weight:700}
+.rs em{font-style:normal;font-size:13px;color:var(--sub);font-weight:500}
+.rs .bs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 0}.rs .sub{margin:3px 0 0;font-size:13.5px}.rs .st{color:var(--ink)}
+.rs details{margin-top:4px;font-size:13.5px}.rs summary{color:var(--acc);font-weight:600;cursor:pointer;min-height:30px;line-height:30px}.rs details p{margin:0;color:var(--sub)}
+.det .note{margin-top:14px;font-size:13px;color:var(--sub);line-height:1.5}
+.adj{display:grid;gap:8px;margin-top:14px}
+.adj>div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:6px}
+.adj .nx{display:flex;justify-content:space-between;gap:8px}
+.adj .nx button{min-height:36px;font-weight:600;font-size:14px;color:var(--ink)}
+.lk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.lk a{min-height:44px;display:grid;place-content:center;border-radius:12px;background:var(--soft);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.res button{display:flex;gap:8px;align-items:center;width:100%;min-height:50px;padding:6px 14px;flex-wrap:wrap}
+.res button:hover{background:var(--soft)}
+.res b{font-weight:600}
+.empty{padding:24px 14px;color:var(--sub)}
+.foot{padding:16px 14px 0;font-size:13px;color:var(--sub);border-top:1px solid var(--line);margin-top:14px}
+.foot p{margin:0 0 8px}
+#ctl{position:fixed;z-index:2;inset:auto 14px 26px auto;display:grid;gap:8px}
+#ctl button{width:46px;height:46px;border-radius:14px;background:var(--panel);box-shadow:var(--shadow);display:grid;place-content:center}
+#ctl svg{display:block}
+#sel{position:fixed;z-index:2;top:14px;right:14px;max-width:calc(100% - 400px);background:var(--panel);border-radius:22px;box-shadow:var(--shadow);display:none;align-items:center;gap:8px;padding-inline-start:14px;font-weight:700;font-size:14px}
+#sel.on{display:flex}
+#sel button{width:44px;height:44px;display:grid;place-content:center;font-size:20px;color:var(--sub)}
+#info{position:fixed;z-index:1;inset:auto 72px 8px auto;font-size:11.5px;color:var(--ink);opacity:.75;display:flex;gap:10px;align-items:flex-end;pointer-events:none;text-shadow:0 0 3px var(--panel),0 0 3px var(--panel)}
+#scale{border:solid currentColor;border-width:0 1.5px 1.5px;height:6px;text-align:center;line-height:0;position:relative}
+#scale span{position:absolute;inset:auto 0 7px;line-height:1}
+@media(max-width:759px){
+ #panel{inset:auto 0 0 0;width:auto;border-radius:18px 18px 0 0;height:min(64dvh,560px);transform:translateY(calc(100% - var(--peek,128px)));transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+ #panel.open{transform:none}
+ #grab{display:block;height:20px;width:100%;flex:none;touch-action:none}
+ #grab::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:9px auto 0}
+ #panel header{padding-top:2px}
+ #ctl{inset:12px 12px auto auto}
+ #sel{inset:12px auto auto 12px;max-width:calc(100% - 84px)}
+ #info{inset:auto auto calc(var(--peek,128px) + 8px) 12px}
+}
+</style>
+<aside id="panel" aria-label="노선과 역">
+  <button id="grab" aria-label="목록 펼치기" aria-expanded="false"></button>
+  <header>
+    <div class="ttl"><h1>전국 철도 노선 지도</h1><claude-comment></claude-comment><claude-share></claude-share></div>
+    <div class="hd"><div class="srch"><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="역·노선·지구 검색" aria-label="역, 노선 또는 지구 검색"><button id="qx" aria-label="검색 지우기" hidden>×</button></div><button id="rt">길찾기</button></div>
+  </header>
+  <div id="body"></div>
+</aside>
+<div id="sel" role="status"><span></span><button aria-label="강조 해제">×</button></div>
+<div id="ctl">
+  <button id="zi" aria-label="확대"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 3v14M3 10h14"/></svg></button>
+  <button id="zo" aria-label="축소"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 10h14"/></svg></button>
+  <button id="bg" aria-label="지도 밝게 또는 어둡게"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
+</div>
+<div id="info"><div id="scale"><span></span></div><div>© OpenStreetMap contributors</div></div>
+<div id="load"><h1>전국 철도 노선 지도</h1><p id="lmsg">지도 데이터를 불러오는 중입니다</p><div id="bar"><i></i></div></div>
+
+<script src="route.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

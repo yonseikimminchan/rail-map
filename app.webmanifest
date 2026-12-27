@@ -1,0 +1,47 @@
+{
+ "id": "./",
+ "name": "전국 철도 노선 지도",
+ "short_name": "철도 지도",
+ "description": "수도권 전철부터 KTX, 공사·계획 노선까지 실제 위치에 그린 지도와 길찾기",
+ "lang": "ko",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0a2c5e",
+ "theme_color": "#0a2c5e",
+ "categories": [
+  "travel",
+  "navigation"
+ ],
+ "icons": [
+  {
+   "src": "icons/192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "길찾기",
+   "url": "./?go=route",
+   "icons": [
+    {
+     "src": "icons/192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
+ ]
+}
